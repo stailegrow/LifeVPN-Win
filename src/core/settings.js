@@ -67,9 +67,8 @@ class AppSettings extends EventEmitter {
   applyRoutingPreset(id) {
     const preset = models.preset(id);
     if (!preset) return;
-    this.data.routing = preset.make();
-    this.save();
-    this.emit('change');
+    const { directDomains, bypassLAN } = this.data.routing;
+    this.update({ routing: { ...preset.make(), directDomains, bypassLAN } });
   }
 
   snapshot() {

@@ -1,6 +1,7 @@
 'use strict';
 
 const EventEmitter = require('events');
+const { once } = EventEmitter;
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -83,11 +84,12 @@ class Updater extends EventEmitter {
    * через установщик (из zip-архива обновляться установщиком нельзя —
    * он поставил бы вторую копию в другое место).
    */
-  constructor({ version, installed, onQuit }) {
+  constructor({ version, installed, onQuit, onPrepareInstall = () => {} }) {
     super();
     this.version = version;
     this.installed = installed;
     this.onQuit = onQuit;
+    this.onPrepareInstall = onPrepareInstall;
     this.phase = { kind: 'idle' };
     this.latest = null;
     this.lastChecked = null;
@@ -241,7 +243,12 @@ class Updater extends EventEmitter {
       }
 
       this.set({ kind: 'installing' });
-      this.launchSwap(target, work);
+      await this.onPrepareInstall();
+      try {
+        await this.launchSwap(target, work);
+      } catch (error) {
+        throw new Error(t('Не удалось запустить обновление. Клиент оставлен открытым.', 'Could not launch the update. The client remains open.'), { cause: error });
+      }
       work = null;
       // Выход штатный: снимается системный прокси, останавливается ядро.
       setTimeout(() => this.onQuit(), 400);
@@ -345,7 +352,7 @@ class Updater extends EventEmitter {
    * Скрипт живёт отдельно от приложения: ждёт, пока процесс закроется,
    * запускает установщик тихо (/S) и после него — новую версию.
    */
-  launchSwap(installer, work) {
+  async launchSwap(installer, work, spawnProcess = spawn) {
     const quote = (value) => `'${String(value).replace(/'/g, "''")}'`;
     const script = [
       `$p = ${process.pid}`,
@@ -353,11 +360,12 @@ class Updater extends EventEmitter {
       `Start-Process -FilePath ${quote(installer)} -ArgumentList '/S','--force-run' -Wait`,
       `Remove-Item -LiteralPath ${quote(work)} -Recurse -Force -ErrorAction SilentlyContinue`
     ].join('; ');
-    const child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', script], {
+    const child = spawnProcess('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', script], {
       detached: true,
       stdio: 'ignore',
       windowsHide: true
     });
+    await once(child, 'spawn');
     child.unref();
   }
 

@@ -317,7 +317,7 @@ export function ServerRow({ server, measured, latency, isActive, isSelected, onS
          onContextMenu=${(e) => { e.preventDefault(); if (onContext) onContext(); }}>
       <${CodeBadge} name=${server.displayName} highlighted=${isSelected || isActive} />
       <span class="col" style="gap:2px; min-width:0; flex: 1 1 auto">
-        <span class="truncate" style=${font('heading', 12, { color: css(p.textPrimary) })}>${titleOf(server.displayName)}</span>
+        <span class="truncate" title=${titleOf(server.displayName)} style=${font('heading', 12, { color: css(p.textPrimary) })}>${titleOf(server.displayName)}</span>
         <span class="truncate" style=${font('code', 8, { color: css(p.textSecondary), letterSpacing: '0.3px' })}>${transportLine(server)}</span>
       </span>
       <span class="col" style="align-items:flex-end; gap:2px; flex-shrink:0">

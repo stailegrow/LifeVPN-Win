@@ -1,13 +1,11 @@
 ; Перед установкой и удалением закрываем работающий Life VPN и его ядро:
 ; иначе файлы заняты, а системный прокси может остаться включённым.
 !macro customInit
-  nsExec::Exec 'taskkill /IM "LifeVPN.exe" /F'
-  nsExec::Exec 'taskkill /IM "xray.exe" /F'
+  nsExec::Exec 'taskkill /IM "LifeVPN.exe" /T /F'
 !macroend
 
 !macro customUnInit
-  nsExec::Exec 'taskkill /IM "LifeVPN.exe" /F'
-  nsExec::Exec 'taskkill /IM "xray.exe" /F'
+  nsExec::Exec 'taskkill /IM "LifeVPN.exe" /T /F'
 !macroend
 
 ; При удалении снимаем системный прокси, если приложение его оставило

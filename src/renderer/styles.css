@@ -44,6 +44,10 @@ html, body {
   cursor: default;
 }
 
+button, input, textarea, select, a, [role="button"] {
+  -webkit-app-region: no-drag;
+}
+
 button {
   font: inherit;
   color: inherit;
@@ -135,7 +139,7 @@ input, textarea {
   padding-top: 22px;
 }
 
-.content { position: relative; flex: 1 1 auto; min-height: 0; animation: fade-in 0.2s ease-out; }
+.content { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; animation: fade-in 0.2s ease-out; }
 
 .scroll {
   position: absolute;
@@ -217,7 +221,7 @@ input, textarea {
   gap: 12.6px;
   padding: 16px 8.1px 10.8px;
   border-radius: 21.6px;
-  transition: width 0.35s cubic-bezier(0.3, 1.2, 0.4, 1);
+  transition: width 0.28s ease-in-out;
   overflow: hidden;
   z-index: 4;
 }
@@ -232,8 +236,8 @@ input, textarea {
 .side-title { min-width: 0; }
 
 .round-btn {
-  width: 22.5px;
-  height: 22.5px;
+  width: 23px;
+  height: 23px;
   border-radius: 50%;
   background: var(--hover);
   color: color-mix(in srgb, var(--text) 85%, transparent);
@@ -276,8 +280,8 @@ input, textarea {
   border: 2px solid;
 }
 .power-btn {
-  width: 23.4px;
-  height: 23.4px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--hover);
   color: color-mix(in srgb, var(--text) 85%, transparent);
@@ -338,22 +342,24 @@ input, textarea {
   border-radius: 10.8px;
   background: var(--accent-gradient);
   box-shadow: 0 5px 12px color-mix(in srgb, var(--accent) 42%, transparent);
-  transition: transform 0.36s cubic-bezier(0.3, 1.25, 0.45, 1), height 0.2s;
+  transition: transform 0.28s ease-in-out, height 0.2s;
   pointer-events: none;
 }
 .side-row {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8.1px;
-  padding: 8.1px 9px;
-  border-radius: 10.8px;
+  gap: 8px;
+  height: 32px;
+  flex-shrink: 0;
+  padding: 0 9px;
+  border-radius: 11px;
   color: var(--text2);
   text-align: left;
   transition: background 0.14s, color 0.14s;
 }
 .sidebar.collapsed .side-row { justify-content: center; }
-.side-row .icon { width: 16.2px; }
+.side-row .icon { width: 16px; height: 16px; }
 .side-row:hover { background: var(--hover); color: var(--text); }
 .side-row.active, .side-row.active:hover { background: transparent; color: var(--on-accent); }
 .side-row.danger { color: color-mix(in srgb, var(--bad) 85%, transparent); }
@@ -414,7 +420,7 @@ input, textarea {
 
 .server-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 208px), 1fr));
   gap: 7.2px;
   margin-top: 0.9px;
 }
@@ -461,14 +467,19 @@ input, textarea {
 /* ---- Кнопки ------------------------------------------------------------ */
 
 .btn-accent, .btn-outline, .btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 14px;
   white-space: nowrap;
-  transition: opacity 0.1s;
-  border-radius: 10.8px;
+  transition: background 0.15s, opacity 0.1s;
+  border-radius: 11px;
 }
 .btn-accent {
   color: var(--on-accent);
   background: var(--accent-gradient);
-  padding: 8.1px 14.4px;
   box-shadow: 0 4px 10px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 .btn-accent:active { opacity: 0.8; }
@@ -476,15 +487,18 @@ input, textarea {
 .btn-outline {
   color: var(--text);
   background: var(--hover);
-  padding: 8.1px 13.5px;
+  position: relative;
   box-shadow: inset 0 0 0 1px var(--glass-edge);
 }
-.btn-outline:hover { background: var(--hover-strong); }
-.btn-outline:active { opacity: 0.6; }
+.btn-outline:hover:not(:disabled) { background: var(--hover-strong); }
+.btn-outline:active:not(:disabled) { opacity: 0.6; }
+.btn-outline:disabled { opacity: 0.55; }
+.btn-outline[aria-busy="true"] { opacity: 1; }
+.btn-outline .button-label { opacity: 0; }
+.btn-outline[aria-busy="true"] > .spinner { position: absolute; }
 .btn-danger {
   color: rgba(255, 255, 255, 0.95);
   background: var(--bad);
-  padding: 6px 12px;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
 .btn-danger:active { opacity: 0.75; }
@@ -528,32 +542,43 @@ input, textarea {
 
 /* ---- Маршрутизация ----------------------------------------------------- */
 
+.preset-list { display: grid; grid-auto-rows: 1fr; gap: 8px; }
+
 .preset-row {
   display: flex;
   align-items: center;
-  gap: 10.8px;
-  padding: 9.9px;
-  border-radius: 12.6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 13px;
   background: var(--row);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--glass-edge) 50%, transparent);
   text-align: left;
   transition: background 0.15s, box-shadow 0.15s;
 }
 .preset-row:hover { background: var(--hover); }
-.preset-row.on, .preset-row.on:hover {
+.preset-row[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
 }
-.radio {
-  position: relative;
-  width: 16.2px;
-  height: 16.2px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text2) 50%, transparent);
+.preset-radio {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  color: var(--text2);
 }
-.radio.on { box-shadow: inset 0 0 0 1.5px var(--accent); }
-.radio.on > span { position: absolute; inset: 3.6px; border-radius: 50%; background: var(--accent-gradient); }
+.preset-row[aria-pressed="true"] .preset-radio { color: var(--accent); }
+.preset-copy { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+
+.routing-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr));
+  gap: 12px;
+}
+.routing-details .card { min-width: 0; overflow-wrap: anywhere; }
 
 /* ---- Журнал маршрутизации ---------------------------------------------- */
 
@@ -626,29 +651,38 @@ input, textarea {
 
 /* ---- Переключатель ----------------------------------------------------- */
 
-.toggle { display: flex; align-items: center; gap: 10px; color: var(--text); }
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  gap: 12px;
+  color: var(--text);
+  text-align: left;
+  border-radius: 4px;
+}
 .toggle-track {
   position: relative;
-  width: 30.6px;
-  height: 17.1px;
+  width: 30px;
+  height: 18px;
   border-radius: 999px;
   flex-shrink: 0;
   background: var(--hover-strong);
   transition: background 0.2s ease-out;
 }
-.toggle.on .toggle-track { background: var(--accent-gradient); }
+.toggle[aria-checked="true"] .toggle-track { background: var(--accent-gradient); }
 .toggle-knob {
   position: absolute;
-  top: 2.25px;
-  left: 2.25px;
-  width: 12.6px;
-  height: 12.6px;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-  transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
+  transition: transform 0.2s ease-in-out;
 }
-.toggle.on .toggle-knob { transform: translateX(13.5px); }
+.toggle[aria-checked="true"] .toggle-knob { transform: translateX(12px); }
 
 /* ---- Поля ввода -------------------------------------------------------- */
 
@@ -665,15 +699,16 @@ textarea.field { resize: none; padding: 5.4px 6.5px; line-height: 1.35; }
 textarea.field::-webkit-scrollbar { width: 6px; }
 textarea.field::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text2) 30%, transparent); border-radius: 3px; }
 
-.segmented { display: flex; gap: 5.4px; }
+.segmented { display: flex; flex-wrap: wrap; gap: 6px; }
 .segment {
-  padding: 6.3px 12.6px;
+  min-height: 28px;
+  padding: 4px 12px;
   border-radius: 11.7px;
   background: var(--row);
   color: var(--text2);
   letter-spacing: 0.6px;
 }
-.segment.active { color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.segment[aria-pressed="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
 
 /* ---- Меню, окна, баннер ------------------------------------------------ */
 

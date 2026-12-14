@@ -153,13 +153,21 @@ function Root({ initial }) {
     try {
       const result = await act('quickAdd', raw);
       show(result.message, result.isFailure);
+    } catch (error) {
+      show(error.message || t('Не удалось добавить данные.', 'Could not import the data.'), true);
     } finally {
       setAdding(false);
     }
   };
 
   const paste = async () => {
-    const clip = await act('readClipboard');
+    let clip;
+    try {
+      clip = await act('readClipboard');
+    } catch (error) {
+      show(error.message || t('Не удалось прочитать буфер обмена.', 'Could not read the clipboard.'), true);
+      return;
+    }
     if (clip.text) {
       add(clip.text);
       return;

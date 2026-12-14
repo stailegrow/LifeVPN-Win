@@ -407,6 +407,29 @@ check('старые настройки переезжают на тему «Life
   equal(new AppSettings('ru').get('paletteID'), 'panel', 'дальше выбор пользователя не трогаем');
 });
 
+check('свои исключения и обход LAN сохраняются при смене режима', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lifevpn-routing-'));
+  const paths = require('../src/core/paths');
+  const { AppSettings } = require('../src/core/settings');
+  const directDomains = ['domain:home.example', 'full:nas.example'];
+  try {
+    paths.setRoot(dir);
+    const settings = new AppSettings('ru');
+    settings.update({ routing: { directDomains, bypassLAN: false } });
+    settings.applyRoutingPreset('global');
+    equal(settings.routing.directDomains, directDomains, 'исключения в глобальном режиме');
+    equal(settings.routing.bypassLAN, false, 'выбор обхода LAN');
+    equal(settings.routing.directSites, [], 'правила глобального режима');
+    settings.applyRoutingPreset('bypass-ru');
+    const saved = new AppSettings('ru').routing;
+    equal(saved.directDomains, directDomains, 'исключения после перезапуска');
+    equal(saved.bypassLAN, false, 'обход LAN после перезапуска');
+    equal(saved.directSites, bypassRU().directSites, 'правила Life VPN');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // Проверка ядром — только если бинарник под рукой.
 const xray = process.env.LIFEVPN_XRAY
   || [path.join(__dirname, '..', 'resources', 'bin', process.platform === 'win32' ? 'xray.exe' : 'xray')]

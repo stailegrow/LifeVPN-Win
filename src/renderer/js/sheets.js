@@ -27,23 +27,22 @@ export function AddSheet({ initialMode, onClose }) {
     if (working || isEmpty) return;
     setProblem(null);
     setResult(null);
-    if (mode === 'subscription') {
-      setWorking(true);
-      const outcome = await act('addSubscription', url, name);
+    setWorking(true);
+    try {
+      if (mode === 'subscription') {
+        const outcome = await act('addSubscription', url, name);
+        if (outcome.ok) onClose();
+        else setProblem(outcome.problem);
+      } else {
+        const outcome = await act('addLinks', text);
+        setProblem(outcome.errors[0] || null);
+        if (outcome.parsedCount > 0 && outcome.errors.length === 0) onClose();
+        else setResult(outcome.added > 0 ? t(`Добавлено узлов: ${outcome.added}`, `Nodes added: ${outcome.added}`) : null);
+      }
+    } catch (error) {
+      setProblem(error.message || t('Не удалось добавить данные.', 'Could not import the data.'));
+    } finally {
       setWorking(false);
-      if (outcome.ok) {
-        onClose();
-      } else {
-        setProblem(outcome.problem);
-      }
-    } else {
-      const outcome = await act('addLinks', text);
-      setProblem(outcome.errors[0] || null);
-      if (outcome.parsedCount > 0 && outcome.errors.length === 0) {
-        onClose();
-      } else {
-        setResult(outcome.added > 0 ? t(`Добавлено узлов: ${outcome.added}`, `Nodes added: ${outcome.added}`) : null);
-      }
     }
   };
 

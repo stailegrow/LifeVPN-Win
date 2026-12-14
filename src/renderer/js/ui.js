@@ -54,27 +54,32 @@ export function Card({ title, children, style, class: className, fill }) {
 // ---------------------------------------------------------------------------
 
 export function AccentButton({ children, onClick, disabled, title }) {
-  return html`<button class="btn-accent" style=${font('heading', 12)} onClick=${onClick} disabled=${disabled} title=${title}>${children}</button>`;
+  return html`<button type="button" class="btn-accent" style=${font('heading', 12)} onClick=${onClick} disabled=${disabled} title=${title}>${children}</button>`;
 }
 
-export function OutlineButton({ children, onClick, disabled, title }) {
-  return html`<button class="btn-outline" style=${font('heading', 12)} onClick=${onClick} disabled=${disabled} title=${title}>${children}</button>`;
+export function OutlineButton({ children, onClick, disabled, title, busy }) {
+  return html`
+    <button type="button" class="btn-outline" style=${font('heading', 12)}
+            onClick=${onClick} disabled=${disabled || busy} title=${title} aria-busy=${busy}>
+      ${busy ? html`<span class="button-label">${children}</span><${Spinner} />` : children}
+    </button>`;
 }
 
 export function DangerButton({ children, onClick }) {
-  return html`<button class="btn-danger" style=${font('heading', 11)} onClick=${onClick}>${children}</button>`;
+  return html`<button type="button" class="btn-danger" style=${font('heading', 11)} onClick=${onClick}>${children}</button>`;
 }
 
 /** Круглая кнопка со значком — как CircleIconButton. */
 export function CircleIconButton({ icon, onClick, title, size = 28 }) {
+  const diameter = px(Math.round(s(size)));
   return html`
-    <button class="circle-btn" style=${{ width: px(s(size)), height: px(s(size)) }} onClick=${onClick} title=${title}>
-      <${Icon} name=${icon} size=${s(11.5) * 1.25} />
+    <button type="button" class="circle-btn" style=${{ width: diameter, height: diameter }} onClick=${onClick} title=${title}>
+      <${Icon} name=${icon} size=${13} />
     </button>`;
 }
 
 export function Spinner({ small }) {
-  return html`<span class=${small ? 'spinner small' : 'spinner'} />`;
+  return html`<span class=${small ? 'spinner small' : 'spinner'} aria-hidden="true" />`;
 }
 
 // ---------------------------------------------------------------------------
@@ -83,11 +88,11 @@ export function Spinner({ small }) {
 
 export function Toggle({ label, value, onChange }) {
   return html`
-    <div class=${`toggle ${value ? 'on' : ''}`} onClick=${() => onChange(!value)} style=${font('body', 12)}>
+    <button type="button" class="toggle" role="switch" aria-checked=${Boolean(value)}
+            onClick=${() => onChange(!value)} style=${font('body', 12)}>
       <span>${label}</span>
-      <span class="spacer" style="min-width:8px" />
-      <span class="toggle-track"><span class="toggle-knob" /></span>
-    </div>`;
+      <span class="toggle-track" aria-hidden="true"><span class="toggle-knob" /></span>
+    </button>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -98,8 +103,8 @@ export function Segmented({ value, options, onChange }) {
   return html`
     <div class="segmented">
       ${options.map((o) => html`
-        <button class=${`segment ${o.value === value ? 'active' : ''}`} style=${font('heading', 11)}
-                onClick=${() => onChange(o.value)}>${o.title}</button>`)}
+        <button key=${o.value} type="button" class="segment" style=${font('heading', 11)}
+                aria-pressed=${o.value === value} onClick=${() => onChange(o.value)}>${o.title}</button>`)}
     </div>`;
 }
 

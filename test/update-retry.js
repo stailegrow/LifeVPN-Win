@@ -6,6 +6,7 @@
  */
 const assert = require('assert/strict');
 const fs = require('fs');
+const { EventEmitter } = require('events');
 const os = require('os');
 const path = require('path');
 const http = require('../src/core/http');
@@ -56,6 +57,21 @@ const reply = (status, text = '') => ({ response: { status, headers: new Map([['
   http.request = async (url, options) => { calls.push(options.route); return reply(200, 'MZtoo-long'); };
   await assert.rejects(updater.downloadWithRetries('https://github.com/x', target, 3, { sleep }), /larger|больше/);
   assert.deepEqual(calls, ['system']);
+
+  // Работа приложения не передаётся дочернему процессу до события spawn.
+  const child = new EventEmitter();
+  let unrefCount = 0;
+  child.unref = () => { unrefCount++; };
+  const handoff = updater.launchSwap(target, dir, () => child);
+  assert.equal(unrefCount, 0);
+  child.emit('spawn');
+  await handoff;
+  assert.equal(unrefCount, 1);
+
+  const missing = new EventEmitter();
+  const failedHandoff = updater.launchSwap(target, dir, () => missing);
+  missing.emit('error', new Error('spawn ENOENT'));
+  await assert.rejects(failedHandoff, /spawn ENOENT/);
 
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('Update retry: 503/504 and timeouts retried (system → direct), 404 and size errors not retried');

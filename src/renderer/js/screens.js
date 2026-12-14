@@ -221,21 +221,31 @@ export function RoutingTab({ onEditDomains }) {
   const updateGeo = async () => {
     setGeoBusy(true);
     setGeoError(null);
-    const result = await act('updateGeo');
-    setGeoBusy(false);
-    if (!result.ok) setGeoError(result.error);
+    const fallback = t('Не удалось обновить базы правил', 'Could not refresh rule databases');
+    try {
+      const result = await act('updateGeo');
+      if (!result.ok) setGeoError(result.error || fallback);
+    } catch {
+      setGeoError(fallback);
+    } finally {
+      setGeoBusy(false);
+    }
   };
 
   return html`
     <${Scroll} gap=${14}>
       <${Card} title=${t('Режим', 'Mode')}>
-        <div class="col" style=${{ gap: px(s(8)) }}>
+        <div class="preset-list" role="group" aria-label=${t('Режим маршрутизации', 'Routing mode')}>
           ${state.presets.map((preset) => {
             const on = routing.presetID === preset.id;
             return html`
-              <button class=${`preset-row ${on ? 'on' : ''}`} onClick=${() => act('applyPreset', preset.id)}>
-                <span class=${`radio ${on ? 'on' : ''}`}><span /></span>
-                <span class="col" style="gap:2px; min-width:0">
+              <button key=${preset.id} type="button" class="preset-row" aria-pressed=${on}
+                      onClick=${() => act('applyPreset', preset.id)}>
+                <svg class="preset-radio" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                  <circle cx="9" cy="9" r="7" stroke="currentColor" stroke-width="1.5" fill="none" />
+                  ${on && html`<circle cx="9" cy="9" r="3.5" fill="currentColor" />`}
+                </svg>
+                <span class="preset-copy">
                   <span style=${font('heading', 12.5, { color: css(p.textPrimary) })}>${preset.title}</span>
                   <span style=${font('body', 10.5, { color: css(p.textSecondary), lineHeight: 1.3 })}>${preset.subtitle}</span>
                 </span>
@@ -253,16 +263,18 @@ export function RoutingTab({ onEditDomains }) {
               'MAX goes around the VPN and cannot learn your server address. Applies from the next connection.')}
           </span>
         <//>`}
-      <div class="row" style=${{ gap: px(s(14)), alignItems: 'stretch' }}>
-        <${Card} title=${t('Свои домены напрямую', 'Own domains direct')} fill>
+      <div class="routing-details">
+        <${Card} title=${t('Свои домены напрямую', 'Own domains direct')}>
           <span class="clamp3" style=${font('code', 10, { color: css(p.textPrimary, 0.85), overflowWrap: 'anywhere', lineHeight: 1.35 })}>${domainsSummary}</span>
           <span class="spacer" />
           <div><${OutlineButton} onClick=${onEditDomains}>${t('Изменить', 'Edit')}<//></div>
         <//>
-        <${Card} title=${t('Базы правил', 'Rule databases')} fill>
-          <span style=${font('code', 9.5, { color: css(geoError ? p.bad : p.textPrimary, geoError ? 1 : 0.85), lineHeight: 1.35 })}>${geoError || state.geoSummary}</span>
+        <${Card} title=${t('Базы правил', 'Rule databases')}>
+          <span aria-live="polite" style=${font('code', 9.5, { color: css(geoError ? p.bad : p.textPrimary, geoError ? 1 : 0.85), lineHeight: 1.35 })}>${geoError || state.geoSummary}</span>
           <span class="spacer" />
-          <div>${geoBusy ? html`<${Spinner} />` : html`<${OutlineButton} onClick=${updateGeo}>${t('Обновить', 'Refresh')}<//>`}</div>
+          <div>
+            <${OutlineButton} onClick=${updateGeo} disabled=${geoBusy} busy=${geoBusy}>${t('Обновить', 'Refresh')}<//>
+          </div>
         <//>
       </div>
     <//>`;

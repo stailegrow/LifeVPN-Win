@@ -19,6 +19,7 @@ const { ServerStore } = require('../core/serverStore');
 const { ConnectionManager } = require('../core/connection');
 const { formatUpdated } = require('../core/format');
 const { RoutingLog } = require('../core/routingLog');
+const { readClipboard } = require('../core/clipboard');
 const { Updater } = require('../core/updater');
 const Demo = require('../core/demo');
 
@@ -332,6 +333,14 @@ function findServer(id) {
   return store.servers.find((s) => s.id === id) || null;
 }
 
+async function copyLink(text) {
+  try {
+    await clipboard.writeText(text);
+  } catch {
+    dialog.showErrorBox('Life VPN', t('Не удалось скопировать ссылку.', 'Could not copy the link.'));
+  }
+}
+
 const actions = {
   async toggle() {
     const server = store.selected;
@@ -396,26 +405,8 @@ const actions = {
     }
   },
 
-  readClipboard() {
-    const text = clipboard.readText();
-    if (text && text.trim()) return { text };
-    // В буфере может лежать картинка со скриншотом кода.
-    const image = clipboard.readImage();
-    if (!image.isEmpty()) return { image: image.toDataURL() };
-    // …или путь к файлу с ней (скопированный в Проводнике файл).
-    try {
-      const raw = clipboard.readBuffer('FileNameW');
-      if (raw && raw.length) {
-        const file = raw.toString('ucs2').replace(/\0.*$/s, '');
-        if (file && fs.existsSync(file)) {
-          const fromFile = nativeImage.createFromPath(file);
-          if (!fromFile.isEmpty()) return { image: fromFile.toDataURL() };
-        }
-      }
-    } catch (_) { /* формата нет */ }
-    return {};
-  },
-  writeClipboard(text) { clipboard.writeText(String(text || '')); },
+  readClipboard() { return readClipboard(clipboard, nativeImage); },
+  writeClipboard(text) { return clipboard.writeText(String(text || '')); },
 
   async chooseImage() {
     const result = await dialog.showOpenDialog(mainWindow, {
@@ -460,7 +451,7 @@ const actions = {
       { label: t('Замерить задержку', 'Measure latency'), click: () => store.ping(id) }
     ];
     if (server.sourceLink) {
-      items.push({ label: t('Скопировать ссылку', 'Copy link'), click: () => clipboard.writeText(server.sourceLink) });
+      items.push({ label: t('Скопировать ссылку', 'Copy link'), click: () => copyLink(server.sourceLink) });
     }
     if (!server.subscriptionID) {
       items.push({ type: 'separator' });
@@ -476,7 +467,7 @@ const actions = {
     Menu.buildFromTemplate([
       { label: t('Переименовать…', 'Rename…'), click: () => mainWindow.webContents.send('ui', { rename: id }) },
       { label: t('Обновить', 'Refresh'), click: () => store.refresh(id) },
-      { label: t('Скопировать ссылку', 'Copy link'), click: () => clipboard.writeText(subscription.url) },
+      { label: t('Скопировать ссылку', 'Copy link'), click: () => copyLink(subscription.url) },
       { type: 'separator' },
       { label: t('Удалить подписку', 'Delete subscription'), click: () => store.removeSubscription(id) }
     ]).popup({ window: mainWindow });
@@ -553,6 +544,10 @@ app.whenReady().then(async () => {
         return false;
       }
     })(),
+    onPrepareInstall: async () => {
+      await connection.disconnect();
+      if (connection.proxyApplied) throw new Error(connection.routingNotice || t('Не удалось восстановить системный прокси.', 'Could not restore the system proxy.'));
+    },
     onQuit: quit
   });
 

@@ -251,8 +251,8 @@ const PRESETS = [
     id: 'global',
     titleRU: 'Глобально',
     titleEN: 'Global',
-    subtitleRU: 'Весь трафик через VPN, мимо идут только локальные адреса',
-    subtitleEN: 'All traffic through the VPN; only local addresses go around it',
+    subtitleRU: 'Весь трафик через VPN, кроме заданных исключений',
+    subtitleEN: 'All traffic through the VPN except configured exclusions',
     make() {
       return makeRoutingConfig({
         presetID: 'global',
