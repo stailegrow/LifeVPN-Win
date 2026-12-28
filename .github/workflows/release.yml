@@ -72,7 +72,25 @@ jobs:
             node scripts/sign-update.js "$V" "dist/LifeVPN-Setup-$V.exe" > "dist/LifeVPN-Setup-$V.exe.sig"
             ASSETS+=("dist/LifeVPN-Setup-$V.exe.sig")
           else
+            if [ "$V" = "3.3.0" ]; then
+              echo "::error::Existing publisher signing key is required for 3.3.0"
+              exit 1
+            fi
             echo "::warning title=Нет подписи::Секрет UPDATE_SIGNING_KEY не задан — релиз без .sig, автообновление 3.1.5+ на него не встанет."
+          fi
+          # This release is staged for coordinated promotion across platforms.
+          # Earlier and future versions retain their existing publish behavior.
+          if [ "$V" = "3.3.0" ]; then
+            unset UPDATE_SIGNING_KEY
+            VERIFY_DIR="$(mktemp -d)"
+            trap 'rm -rf "$VERIFY_DIR"' EXIT
+            XRAY_VERIFY_ZIP="$(cygpath -w "dist/LifeVPN-$V-x64.zip")" \
+              XRAY_VERIFY_DIR="$(cygpath -w "$VERIFY_DIR")" \
+              powershell.exe -NoProfile -NonInteractive -Command '$ErrorActionPreference="Stop"; Expand-Archive -LiteralPath $env:XRAY_VERIFY_ZIP -DestinationPath $env:XRAY_VERIFY_DIR'
+            node scripts/verify-release.js "$V" "dist/LifeVPN-Setup-$V.exe" "dist/LifeVPN-$V-x64.zip" "$VERIFY_DIR"
+            gh release create "v$V" "${ASSETS[@]}" --draft --target "$GITHUB_SHA" \
+              --title "Life VPN $V для Windows" --notes-file scripts/release-notes.md
+            exit 0
           fi
           gh release create "v$V" "${ASSETS[@]}" \
             --title "Life VPN $V для Windows" \
