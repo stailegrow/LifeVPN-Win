@@ -386,7 +386,7 @@ input, textarea {
   height: 32.4px;
   border-radius: 10.8px;
   background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -576,7 +576,7 @@ input, textarea {
   flex: 0 0 18px;
   color: var(--text2);
 }
-.preset-row[aria-pressed="true"] .preset-radio { color: var(--accent); }
+.preset-row[aria-pressed="true"] .preset-radio { color: var(--accent-text); }
 .preset-copy { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
 
 .routing-details {
@@ -626,7 +626,7 @@ input, textarea {
 /* ---- Настройки --------------------------------------------------------- */
 
 .theme-grid { display: flex; gap: 7.2px; overflow-x: auto; overflow-y: hidden; padding: 5px 5px 6px; scrollbar-width: thin; }
-.theme-tile { display: flex; flex-direction: column; align-items: center; gap: 4.5px; flex: 0 0 68px; min-width: 68px; }
+.theme-tile { display: flex; flex-direction: column; align-items: center; gap: 4.5px; flex: 0 0 62px; min-width: 62px; }
 .theme-preview {
   position: relative;
   width: 100%;
@@ -714,7 +714,7 @@ textarea.field::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--t
   color: var(--text2);
   letter-spacing: 0.6px;
 }
-.segment[aria-pressed="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.segment[aria-pressed="true"] { color: var(--accent-text); background: color-mix(in srgb, var(--accent) 22%, transparent); }
 
 /* ---- Меню, окна, баннер ------------------------------------------------ */
 
@@ -741,7 +741,7 @@ textarea.field::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--t
 }
 .menu-row .icon { color: var(--text2); width: 13.5px; }
 .menu-row:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.menu-row:hover .icon { color: var(--accent); }
+.menu-row:hover .icon { color: var(--accent-text); }
 .menu-separator { height: 1px; background: var(--card-border); margin: 3.6px 0; }
 
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -857,3 +857,22 @@ textarea.field::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--t
   transition: transform 0.75s cubic-bezier(0.34, 1.45, 0.5, 1), opacity 0.5s ease-out;
 }
 .splash-inner.appeared { transform: none; opacity: 1; }
+
+/* Local allowlisted 4:3 flags, existing badge size/geometry retained. */
+.country-flag { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+.country-flag img { display:block; object-fit:contain; border-radius:2px; }
+
+/* Large glass modules only: preserve the old radius/padding and all control
+   geometry. The stronger outer and recessed inner edge give glass its depth. */
+.glass.card, .glass.hero-card, .glass.sidebar {
+  position: relative;
+  box-shadow: inset 0 0 0 1.7px var(--module-edge), 0 5px 12px var(--shadow);
+}
+.glass.card::before, .glass.hero-card::before, .glass.sidebar::before {
+  content: "";
+  position: absolute;
+  inset: 3.15px;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 0.8px var(--module-inner);
+}

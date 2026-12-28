@@ -12,6 +12,7 @@ const L = require('../core/l10n');
 const models = require('../core/models');
 const http = require('../core/http');
 const GeoAssets = require('../core/geoAssets');
+const Country = require('../core/country');
 const SystemProxy = require('../core/systemProxy');
 const Xray = require('../core/xray');
 const { AppSettings } = require('../core/settings');
@@ -26,7 +27,7 @@ const Demo = require('../core/demo');
 const t = L.t;
 const VERSION = app.getVersion();
 /** Версия ядра, с которой собран релиз, — только для демо-режима. */
-const XRAY_VERSION = '26.10.21';
+const XRAY_VERSION = '26.12.22';
 
 // 620×600, как у мак-версии 3.x: слева — боковая панель фиксированной
 // ширины, справа — контент на всю оставшуюся ширину. Панель и раскладка
@@ -106,9 +107,9 @@ function snapshot() {
     updatedText: formatUpdated(s.lastUpdated),
     serverCount: storeState.servers.filter((x) => x.subscriptionID === s.id).length
   }));
-  const servers = storeState.servers.map((s) => ({ ...s, displayName: models.displayName(s) }));
+  const servers = storeState.servers.map((s) => ({ ...s, displayName: models.displayName(s), country: Country.metadata(s) }));
   const conn = connection.snapshot();
-  if (conn.activeServer) conn.activeServer = { ...conn.activeServer, displayName: models.displayName(conn.activeServer) };
+  if (conn.activeServer) conn.activeServer = { ...conn.activeServer, displayName: models.displayName(conn.activeServer), country: Country.metadata(conn.activeServer) };
 
   return {
     version: VERSION,
@@ -142,7 +143,7 @@ function push() {
 
 function paletteBackground() {
   const backgrounds = {
-    amoled: '#000000', panel: '#0C0A09', peach: '#FDF5EC', rose: '#FDF0F5'
+    amoled: '#000000', panel: '#0C0A09', peach: '#FDF5EC', rose: '#FDF0F5', holiday: '#0B2D2E'
   };
   return backgrounds[settings.get('paletteID')] || backgrounds.amoled;
 }
@@ -561,6 +562,8 @@ app.whenReady().then(async () => {
 
   createWindow();
   createTray();
+  // Read only the pinned local country database in background, never a URL.
+  void Country.load(resource('country', 'country-v1.bin'), push);
 
   // Выключение или выход из учётной записи Windows: снимаем прокси.
   powerMonitor.on('shutdown', shutdown);

@@ -29,7 +29,7 @@ const light = {
   good: hex(0x8FD9BE), warn: hex(0xF3C696), bad: hex(0xF3A3AE),
   isDark: false
 };
-/** Четыре сохранённые палитры Life VPN. Цвета и идентификаторы неизменны. */
+/** Четыре сохранённые палитры Life VPN и отдельная новогодняя тема. */
 export const PALETTES = [
   // «Life night» — основная тема: настоящий чёрный фон с пастельным
   // акцентом. Идентификатор остался прежним, «amoled», чтобы сохранённые
@@ -65,6 +65,14 @@ export const PALETTES = [
     accentStart: hex(0xEEA6C1), accentEnd: hex(0xF3BFD4), idleRing: hex(0x52414A, 0.20),
     textPrimary: hex(0x564650), textSecondary: hex(0xA6919C),
     blob1: hex(0xF9DCE9), blob2: hex(0xF6D9DE), blob3: hex(0xF7E9C4)
+  },
+  {
+    id: 'holiday', nameRU: 'Новый год', nameEN: 'New Year',
+    background: hex(0x0B2D2E), card: hex(0x1B4132), cardBorder: hex(0xFFFFFF, 0.15),
+    accentStart: hex(0xC62820), accentEnd: hex(0xD63220), accentText: hex(0xFF6A60),
+    idleRing: hex(0xFFFFFF, 0.20), textPrimary: hex(0xFBF1DF), textSecondary: hex(0xC2D3C7),
+    good: hex(0x78E0B0), connectedEnd: hex(0x46B77C), warn: hex(0xF4D591), bad: hex(0xFF8796),
+    blob1: hex(0x2D7654), blob2: hex(0x653025), blob3: hex(0xB38F5C), isDark: true
   }
 ].map(derive);
 
@@ -73,10 +81,13 @@ function derive(p) {
   const c = p.accentStart;
   const luminance = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
   // Пастельным акцентам нужен тёмный текст, насыщенным — белый.
-  const onAccent = luminance > 0.55 ? hex(0x000000, 0.85) : WHITE;
+  const onAccent = p.id === "holiday" ? WHITE : luminance > 0.55 ? hex(0x000000, 0.85) : WHITE;
 
   let orbs;
   switch (p.id) {
+    case 'holiday':
+      orbs = [p.blob1, p.blob2, p.blob3];
+      break;
     case 'panel':
       // Как у панели: только тёплое свечение, без холодных соседей.
       orbs = [p.accentStart, hex(0x9A3412), hex(0x7C2D12)];
@@ -88,9 +99,10 @@ function derive(p) {
   return {
     ...p,
     onAccent,
+    accentText: p.accentText || p.accentStart,
     orbs,
     // Подложка стекла: полупрозрачная, чтобы живой фон просвечивал.
-    glass: p.isDark ? { ...p.card, a: 0.38 } : hex(0xFFFFFF, 0.32),
+    glass: p.isDark ? { ...p.card, a: 0.20 } : hex(0xFFFFFF, 0.16),
     glassSolid: { ...p.card, a: 1 },
     glassEdge: p.isDark ? hex(0xFFFFFF, 0.15) : hex(0xFFFFFF, 0.70),
     hoverFill: { ...p.textPrimary, a: p.isDark ? 0.07 : 0.06 },
@@ -126,6 +138,7 @@ export function cssVariables(p) {
     '--card': css(p.card),
     '--card-border': css(p.cardBorder),
     '--accent': css(p.accentStart),
+    '--accent-text': css(p.accentText),
     '--accent-end': css(p.accentEnd),
     '--accent-gradient': gradient(p),
     '--on-accent': css(p.onAccent),
@@ -138,6 +151,8 @@ export function cssVariables(p) {
     '--glass': css(p.glass),
     '--glass-solid': css(p.glassSolid),
     '--glass-edge': css(p.glassEdge),
+    '--module-edge': css(hex(0xFFFFFF, p.isDark ? 0.29 : 0.90)),
+    '--module-inner': css(hex(0xFFFFFF, p.isDark ? 0.15 : 0.55)),
     '--hover': css(p.hoverFill),
     '--hover-strong': css(p.hoverFill, 1.8),
     '--row': css(p.rowFill),

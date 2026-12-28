@@ -55,12 +55,20 @@ export function prepare(canvas) {
  * складываются светом (там, где пересекаются, ярче), сверху — едва заметное
  * зерно, чтобы градиенты не шли полосами. Раскладка — в долях окна.
  */
-const RIBBONS = [
+const SUBDUED_RIBBONS = [
   { x: 0.80, y: 0.16, driftX: 0.10, driftY: 0.06, length: 1.05, thickness: 0.36, angle: -0.45, sway: 0.25, period: 23, phase: 0.0, tone: 0, alpha: 0.55 },
   { x: 0.32, y: 0.88, driftX: 0.12, driftY: 0.05, length: 1.10, thickness: 0.32, angle: 0.30, sway: 0.20, period: 29, phase: 1.7, tone: 1, alpha: 0.50 },
   { x: 0.64, y: 0.62, driftX: 0.14, driftY: 0.08, length: 0.80, thickness: 0.22, angle: -0.15, sway: 0.35, period: 19, phase: 3.1, tone: 2, alpha: 0.32 },
   { x: 0.14, y: 0.22, driftX: 0.08, driftY: 0.08, length: 0.70, thickness: 0.22, angle: 0.80, sway: 0.30, period: 25, phase: 4.4, tone: 0, alpha: 0.22 },
   { x: 0.96, y: 0.78, driftX: 0.06, driftY: 0.10, length: 0.70, thickness: 0.26, angle: 1.15, sway: 0.22, period: 31, phase: 2.5, tone: 1, alpha: 0.34 }
+];
+
+const RIBBONS = [
+  { x: 0.72, y: 0.20, driftX: 0.14, driftY: 0.09, length: 1.06, thickness: 0.38, angle: -0.45, sway: 0.25, period: 23, phase: 0.0, tone: 0, alpha: 0.60 },
+  { x: 0.25, y: 0.83, driftX: 0.13, driftY: 0.07, length: 1.08, thickness: 0.36, angle: 0.30, sway: 0.20, period: 29, phase: 1.7, tone: 1, alpha: 0.52 },
+  { x: 0.58, y: 0.56, driftX: 0.16, driftY: 0.10, length: 0.95, thickness: 0.25, angle: -0.15, sway: 0.35, period: 19, phase: 3.1, tone: 2, alpha: 0.38 },
+  { x: 0.17, y: 0.26, driftX: 0.10, driftY: 0.09, length: 0.76, thickness: 0.24, angle: 0.80, sway: 0.30, period: 25, phase: 4.4, tone: 0, alpha: 0.24 },
+  { x: 0.93, y: 0.76, driftX: 0.08, driftY: 0.11, length: 0.78, thickness: 0.28, angle: 1.15, sway: 0.22, period: 31, phase: 2.5, tone: 1, alpha: 0.36 }
 ];
 
 /** Плитка шума для зерна. Генерируется один раз, детерминированно. */
@@ -88,22 +96,22 @@ function grain() {
   return tile;
 }
 
-export function drawBackground(canvas, p, time, still) {
+export function drawBackground(canvas, p, time, subdued = false) {
   const { ctx, w, h } = prepare(canvas);
-  const t0 = still ? 0 : time;
+  const t0 = time * 1.25;
   ctx.fillStyle = css(p.background);
   ctx.fillRect(0, 0, w, h);
 
   ctx.save();
   ctx.globalCompositeOperation = p.isDark ? 'lighter' : 'source-over';
-  for (const ribbon of RIBBONS) {
+  for (const ribbon of (subdued ? SUBDUED_RIBBONS : RIBBONS)) {
     const t = (t0 / ribbon.period + ribbon.phase) * 2 * Math.PI;
     const cx = (ribbon.x + ribbon.driftX * Math.sin(t)) * w;
     const cy = (ribbon.y + ribbon.driftY * Math.sin(t * 0.7 + 1.1)) * h;
     const angle = ribbon.angle + ribbon.sway * Math.sin(t * 0.5);
     const breathe = 1 + 0.12 * Math.sin(t * 1.3);
     const color = p.orbs[ribbon.tone] || p.orbs[0];
-    const alpha = p.isDark ? Math.min(1, ribbon.alpha * 1.45) : ribbon.alpha * 0.7;
+    const alpha = p.isDark ? Math.min(1, ribbon.alpha * (subdued ? 1.45 : 1.48)) : ribbon.alpha * (subdued ? 0.70 : 0.76);
 
     // Единичный круг, растянутый в эллипс: радиальный градиент
     // растягивается вместе с ним и даёт мягкую ленту без размытия.
@@ -125,7 +133,7 @@ export function drawBackground(canvas, p, time, still) {
 
   // Зерно поверх лент.
   ctx.save();
-  ctx.globalAlpha = p.isDark ? 0.05 : 0.06;
+  ctx.globalAlpha = p.isDark ? (subdued ? 0.05 : 0.035) : (subdued ? 0.06 : 0.04);
   ctx.globalCompositeOperation = 'overlay';
   ctx.fillStyle = ctx.createPattern(grain(), 'repeat');
   ctx.fillRect(0, 0, w, h);
@@ -136,7 +144,7 @@ export function drawBackground(canvas, p, time, still) {
   const vy = h * 0.45;
   const v = ctx.createRadialGradient(vx, vy, 180, vx, vy, 700);
   v.addColorStop(0, css(p.background, 0));
-  v.addColorStop(1, css(p.background, p.isDark ? 0.42 : 0.3));
+  v.addColorStop(1, css(p.background, p.isDark ? (subdued ? 0.42 : 0.34) : (subdued ? 0.30 : 0.26)));
   ctx.fillStyle = v;
   ctx.fillRect(0, 0, w, h);
 }
@@ -208,12 +216,12 @@ export function drawConnect(canvas, p, state, amps, time, sparkleAge, unit) {
   // На AMOLED кнопка в покое обязана быть чёрной — в этом и смысл темы.
   const isAmoledIdle = p.id === 'amoled' && !isConnected && !isFailed;
 
-  const haloColor = isFailed ? p.bad : isAmoledIdle ? hex(0x2A2A31) : p.accentStart;
+  const haloColor = isFailed ? p.bad : isAmoledIdle ? hex(0x2A2A31) : (isConnected && p.connectedEnd ? p.good : p.accentStart);
   const fillColors = isFailed ? [p.bad, p.bad]
-    : isConnected ? [p.good, p.accentEnd]
+    : isConnected ? [p.good, p.connectedEnd || p.accentEnd]
       : isAmoledIdle ? [hex(0x0D0D10), hex(0x000000)]
         : [p.accentStart, p.accentEnd];
-  const glyphColor = isAmoledIdle ? p.textPrimary : p.background;
+  const glyphColor = p.id === "holiday" ? p.onAccent : isAmoledIdle ? p.textPrimary : p.background;
 
   const breathe = phaseOf(time, 3.2);
   const haloPhase = phaseOf(time, 3.0);

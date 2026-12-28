@@ -78,7 +78,7 @@ export function AddSheet({ initialMode, onClose }) {
           : t('Одна или несколько ссылок, по одной в строке.', 'One or more links, one per line.')}
       </span>
 
-      ${result && html`<div class="row" style=${font('body', 11, { color: css(p.accentStart), gap: '6px' })}><${Icon} name="checkmark.circle.fill" size=${13} />${result}</div>`}
+      ${result && html`<div class="row" style=${font('body', 11, { color: css(p.accentText), gap: '6px' })}><${Icon} name="checkmark.circle.fill" size=${13} />${result}</div>`}
       ${problem && html`<div class="row" style=${font('body', 11, { color: css(p.bad), gap: '6px', alignItems: 'flex-start' })}><${Icon} name="exclamationmark.triangle.fill" size=${13} style="margin-top:1px" /><span>${problem}</span></div>`}
     <//>`;
 }

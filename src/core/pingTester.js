@@ -1,6 +1,17 @@
 'use strict';
 
 const net = require('net');
+const dns = require('node:dns');
+const Country = require('./country');
+
+// Pass the original Node resolver arguments through unchanged. Only a full
+// already-requested answer set can inform a flag; never issue a second query.
+function observedLookup(host, options, callback) {
+  dns.lookup(host, options, (error, result, family) => {
+    Country.observe(host, !error && options?.all === true && Array.isArray(result) ? result.map(x => x.address) : []);
+    callback(error, result, family);
+  });
+}
 
 /**
  * Замер задержки до сервера обычным TCP-подключением.
@@ -24,7 +35,7 @@ function attempt(host, port, timeoutMs) {
   return new Promise((resolve) => {
     let done = false;
     const started = process.hrtime.bigint();
-    const socket = net.connect({ host, port, noDelay: true });
+    const socket = net.connect({ host, port, noDelay: true, lookup: observedLookup });
     const finish = (value) => {
       if (done) return;
       done = true;
@@ -69,4 +80,4 @@ function quality(ms) {
   return 'poor';
 }
 
-module.exports = { median, latency, quality };
+module.exports = { median, latency, quality, observedLookup };

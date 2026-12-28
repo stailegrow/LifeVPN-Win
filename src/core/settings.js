@@ -7,7 +7,7 @@ const models = require('./models');
 const { writeAtomic, readJSON } = require('./atomic');
 
 /** Темы интерфейса — те же, что в renderer/js/theme.js. */
-const PALETTE_IDS = Object.freeze(['amoled', 'panel', 'peach', 'rose']);
+const PALETTE_IDS = Object.freeze(['amoled', 'panel', 'peach', 'rose', 'holiday']);
 const REMOVED_PALETTES = new Map([
   ['amber', 'panel'], ['amethyst', 'amoled'], ['lagoon', 'amoled'],
   ['sky', 'peach'], ['mint', 'peach'], ['lavender', 'peach']

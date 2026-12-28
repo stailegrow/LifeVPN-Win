@@ -7,7 +7,9 @@ import { Icon } from './icons.js';
 import { useApp, font, px, Card, SectionLabel, CircleIconButton, Spinner, useTicker, useNow, uptime } from './ui.js';
 import { s, css, gradient } from './theme.js';
 import { drawBackground, drawConnect, drawMark, drawSparkline, AMPLITUDES, lerpAmps } from './draw.js';
-import { t } from './i18n.js';
+import { t, language } from './i18n.js';
+import { validFlag } from './country-flags.js';
+import { createBackgroundClock } from './background-clock.js';
 import { formatBytes } from './format.js';
 
 // ---------------------------------------------------------------------------
@@ -19,15 +21,33 @@ export function ObsidianBackground({ animated }) {
   const ref = useRef(null);
   const paletteRef = useRef(p);
   paletteRef.current = p;
-
-  useLayoutEffect(() => {
-    if (ref.current) drawBackground(ref.current, p, 0, true);
-  }, [p, animated]);
-
-  useTicker(animated, (time) => {
-    if (ref.current) drawBackground(ref.current, paletteRef.current, time, false);
+  const clock = useRef(null);
+  if (!clock.current) clock.current = createBackgroundClock();
+  const mediaState = () => ({
+    reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    subdued: matchMedia('(prefers-reduced-transparency: reduce)').matches,
+    hidden: document.hidden
   });
-
+  const [media,setMedia] = useState(mediaState);
+  const active = animated && !media.reducedMotion && !media.subdued && !media.hidden;
+  useEffect(() => {
+    const queries = ['(prefers-reduced-motion: reduce)','(prefers-reduced-transparency: reduce)'].map(q=>matchMedia(q));
+    const sync=()=>setMedia(mediaState());
+    queries.forEach(q=>q.addEventListener('change',sync));
+    document.addEventListener('visibilitychange',sync);
+    return ()=>{queries.forEach(q=>q.removeEventListener('change',sync));document.removeEventListener('visibilitychange',sync);};
+  }, []);
+  useLayoutEffect(() => {
+    if (!active) clock.current.pause();
+    const draw=()=>{if(ref.current)drawBackground(ref.current,p,clock.current.value(),media.subdued);};
+    draw();
+    const observer=new ResizeObserver(draw);
+    if(ref.current)observer.observe(ref.current);
+    return ()=>observer.disconnect();
+  }, [p,active,media.subdued]);
+  useTicker(active, (time) => {
+    if (ref.current) drawBackground(ref.current,paletteRef.current,clock.current.step(time),false);
+  });
   return html`<canvas ref=${ref} class="bg-canvas" />`;
 }
 
@@ -258,34 +278,21 @@ export function titleOf(name) {
   return rest || name;
 }
 
-export function flagOf(name) {
-  let flag = '';
-  for (const ch of Array.from(String(name || ''))) {
-    if (isLetterOrNumber(ch)) break;
-    if (/\s/.test(ch)) {
-      if (!flag) continue;
-      break;
-    }
-    flag += ch;
-  }
-  return flag || null;
-}
-
-/**
- * Двухбуквенный код страны: из флага (региональные индикаторы — это буквы
- * A–Z, сдвинутые в отдельный блок Юникода), а без флага — первые буквы
- * названия.
- */
-export function countryCode(name) {
-  const flag = flagOf(name);
-  if (flag) {
-    const letters = Array.from(flag)
-      .map((ch) => ch.codePointAt(0))
-      .filter((cp) => cp >= 0x1F1E6 && cp <= 0x1F1FF)
-      .map((cp) => String.fromCharCode(cp - 0x1F1E6 + 65));
-    if (letters.length === 2) return letters.join('');
-  }
-  return Array.from(titleOf(name)).filter((ch) => /\p{L}/u.test(ch)).slice(0, 2).join('').toUpperCase();
+const countryNames = {ru:new Intl.DisplayNames(['ru'],{type:'region'}),en:new Intl.DisplayNames(['en'],{type:'region'})};
+/** Display only validated country metadata created by the main process. */
+export function CountryFlag({ country, size = 14 }) {
+  const code = validFlag(country?.code) ? country.code : null;
+  const [failedCode, setFailedCode] = useState(null);
+  const title = code ? countryNames[language()].of(code) : t('Страна неизвестна', 'Country unknown');
+  const label = code ? title + ' · ' + (country.source === 'label'
+    ? t('указано в названии узла', 'specified in node label')
+    : t('примерное расположение входного IP, не адрес выхода', 'approximate ingress IP location, not the exit location')) : title;
+  return html`<span class="country-flag" title=${label} role="img" aria-label=${label}>
+    ${code && failedCode !== code
+      ? html`<img key=${code} src=${`assets/flags/${code.toLowerCase()}.svg`} alt="" draggable="false"
+                   width=${size*4/3} height=${size} onError=${()=>setFailedCode(code)} />`
+      : code ? html`<span aria-hidden="true">${code}</span>` : html`<${Icon} name="globe" size=${size} />`}
+  </span>`;
 }
 
 /** «TCP · REALITY», «XHTTP · REALITY» — транспорт и защита. */
@@ -297,8 +304,8 @@ export function transportLine(server) {
   return parts.join(' · ');
 }
 
-/** Квадратик с кодом страны вместо флага — спокойно на любой системе. */
-function CodeBadge({ name, highlighted }) {
+/** Локальный флаг в существующем компактном значке. */
+function CodeBadge({ country, highlighted }) {
   const { palette: p } = useApp();
   const size = s(25);
   return html`
@@ -306,7 +313,7 @@ function CodeBadge({ name, highlighted }) {
       width: px(size), height: px(size), borderRadius: px(size * 0.33),
       fontSize: px(size * 0.37), color: css(p.textPrimary),
       background: highlighted ? css(p.accentStart, 0.28) : css(p.hoverFill)
-    }}>${countryCode(name)}</span>`;
+    }}><${CountryFlag} country=${country} size=${s(15)} /></span>`;
 }
 
 export function ServerRow({ server, measured, latency, isActive, isSelected, onSelect, onContext }) {
@@ -315,14 +322,14 @@ export function ServerRow({ server, measured, latency, isActive, isSelected, onS
     <div class=${`server-row ${isSelected ? 'selected' : ''}`}
          onClick=${onSelect}
          onContextMenu=${(e) => { e.preventDefault(); if (onContext) onContext(); }}>
-      <${CodeBadge} name=${server.displayName} highlighted=${isSelected || isActive} />
+      <${CodeBadge} country=${server.country} highlighted=${isSelected || isActive} />
       <span class="col" style="gap:2px; min-width:0; flex: 1 1 auto">
         <span class="truncate" title=${titleOf(server.displayName)} style=${font('heading', 12, { color: css(p.textPrimary) })}>${titleOf(server.displayName)}</span>
         <span class="truncate" style=${font('code', 8, { color: css(p.textSecondary), letterSpacing: '0.3px' })}>${transportLine(server)}</span>
       </span>
       <span class="col" style="align-items:flex-end; gap:2px; flex-shrink:0">
         <${PingBadge} measured=${measured} latency=${latency} />
-        ${isActive && html`<span style=${font('label', 9, { color: css(p.accentStart) })}>${t('активен', 'active')}</span>`}
+        ${isActive && html`<span style=${font('label', 9, { color: css(p.accentText) })}>${t('активен', 'active')}</span>`}
       </span>
     </div>`;
 }

@@ -402,15 +402,15 @@ check('сравнение версий — по числам', () => {
   expect(!isNewer('2.2.0', '3.1.1'), 'старая версия не новее');
   expect(!isNewer('9.9.9', 'dev'), 'разработческий запуск обновлений не предлагает');
 });
-check('четыре темы и миграция без потери настроек', () => {
+check('пять тем и миграция без потери настроек', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lifevpn-settings-'));
   const paths = require('../src/core/paths');
   const { AppSettings, PALETTE_IDS } = require('../src/core/settings');
   try {
     paths.setRoot(dir);
-    equal(PALETTE_IDS, ['amoled', 'panel', 'peach', 'rose'], 'только четыре темы');
+    equal(PALETTE_IDS, ['amoled', 'panel', 'peach', 'rose', 'holiday'], 'только пять тем');
     for (const [old, next] of Object.entries({
-      amoled: 'amoled', panel: 'panel', peach: 'peach', rose: 'rose',
+      amoled: 'amoled', panel: 'panel', peach: 'peach', rose: 'rose', holiday: 'holiday',
       amber: 'panel', amethyst: 'amoled', lagoon: 'amoled',
       sky: 'peach', mint: 'peach', lavender: 'peach', night: 'amoled', unknown: 'amoled'
     })) {

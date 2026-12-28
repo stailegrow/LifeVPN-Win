@@ -9,7 +9,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node test/self-check.js && node test/subscription-boundaries.js && node test/https-subscription.js && node test/proxy-recovery.js && node test/connection-lifecycle.js && node test/session-traffic.js && node test/security-hardening.js && node test/local-exposure.js && node test/update-retry.js && node test/clipboard.js && node test/theme-glass.js",
+    "test": "node test/self-check.js && node test/subscription-boundaries.js && node test/https-subscription.js && node test/proxy-recovery.js && node test/connection-lifecycle.js && node test/session-traffic.js && node test/security-hardening.js && node test/local-exposure.js && node test/update-retry.js && node test/clipboard.js && node test/theme-glass.js && node test/country.js",
     "test:memory": "node --max-old-space-size=64 test/subscription-boundaries.js",
     "test:native": "python3 test/native-proxy-errors.py",
     "icons": "python3 scripts/make-icons.py",
@@ -49,6 +49,10 @@
       {
         "from": "resources/tray",
         "to": "tray"
+      },
+      {
+        "from": "resources/country",
+        "to": "country"
       },
       {
         "from": "resources/app-icon.png",

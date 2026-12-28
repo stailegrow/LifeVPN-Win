@@ -8,7 +8,7 @@
 import { html, useRef, useLayoutEffect } from '../vendor/preact-htm.js';
 import { Icon } from './icons.js';
 import { useApp, font, px, SectionLabel, AccentButton, Spinner, useNow, uptime } from './ui.js';
-import { AppMark, countryCode, titleOf } from './widgets.js';
+import { AppMark, CountryFlag, titleOf } from './widgets.js';
 import { s, css, gradient } from './theme.js';
 import { t } from './i18n.js';
 
@@ -95,7 +95,7 @@ export function Sidebar({ tab, onTab, collapsed, onToggleCollapse, onFocusSearch
 
       <div class="side-profile" onClick=${() => onTab('home')} title=${collapsed ? status.text : ''}>
         <span class="profile-badge" style=${{ background: gradient(p), color: css(p.onAccent), ...font('heavy', 10.5) }}>
-          ${selected ? countryCode(selected.displayName) : '—'}
+          ${html`<${CountryFlag} country=${selected?.country} size=${s(16)} />`}
           <span class="profile-dot" style=${{ background: css(status.color), borderColor: css(p.card) }} />
         </span>
         ${!collapsed && html`
@@ -203,7 +203,7 @@ function UpdateCard({ collapsed }) {
   return html`
     <div class="update-card">
       <div class="row" style="gap:8px">
-        <${Icon} name="sparkles" size=${s(12) * 1.25} style=${{ color: css(p.accentStart) }} />
+        <${Icon} name="sparkles" size=${s(12) * 1.25} style=${{ color: css(p.accentText) }} />
         <span class="truncate" style=${font('heading', 12, { color: css(p.textPrimary) })}>${title}</span>
       </div>
       ${body}

@@ -57,7 +57,7 @@ export function HomeTab({ onAddSubscription, onPaste }) {
   const u = state.updater;
   const updateBanner = u && u.hasUpdate && u.latest && html`
     <div class="inline-note" style=${{ background: css(p.accentStart, 0.12), boxShadow: `inset 0 0 0 1px ${css(p.accentStart, 0.35)}`, alignItems: 'center' }}>
-      <${Icon} name="arrow.down.circle" size=${s(14) * 1.3} style=${{ color: css(p.accentStart) }} />
+      <${Icon} name="arrow.down.circle" size=${s(14) * 1.3} style=${{ color: css(p.accentText) }} />
       <div class="col" style=${{ flex: '1 1 auto', gap: '2px' }}>
         <span style=${font('label', 12, { color: css(p.textPrimary) })}>${t('Необходимо обновить приложение', 'Please update the app')}</span>
         <span style=${font('body', 10.5, { color: css(p.textSecondary) })}>${
@@ -436,6 +436,10 @@ export function SettingsTab() {
       <${Card} title=${t('О программе', 'About')}>
         ${row(t('Версия', 'Version'), `Life VPN ${state.version}`)}
         ${row(t('Ядро', 'Core'), coreVersion)}
+        <div class="selectable" style=${font('body', 10, {color: css(p.textSecondary), lineHeight: 1.4})}>
+          IP Geolocation by DB-IP — db-ip.com (DB-IP IP to Country Lite, Dec 2026, CC BY 4.0).
+          ${t('Флаги: flag-icons 7.9.0, MIT. Страна входного IP приблизительна.', 'Flags: flag-icons 7.9.0, MIT. Ingress IP country is approximate.')}
+        </div>
         <div style=${{ height: '1px', background: css(p.glassEdge) }} />
         <div class="row" style=${{ gap: px(s(10)) }}>
           <div class="col" style="gap:2px; min-width:0; flex: 1 1 auto">
