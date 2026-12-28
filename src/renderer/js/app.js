@@ -81,6 +81,7 @@ function Root({ initial }) {
   const [tab, setTab] = useState('home');
   const [sheet, setSheet] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [contextMenu, setContextMenu] = useState(null);
   const [notice, setNotice] = useState(null);
   const [adding, setAdding] = useState(false);
   const [launching, setLaunching] = useState(true);
@@ -190,6 +191,7 @@ function Root({ initial }) {
   // Ctrl+K — поиск узла (⌘K на маке).
   useEffect(() => {
     const onKey = (e) => {
+      if(menuOpen || contextMenu) return;
       const target = e.target;
       const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');
       const key = e.key.toLowerCase();
@@ -205,7 +207,7 @@ function Root({ initial }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [sheet, collapsed]);
+  }, [sheet, collapsed, menuOpen, contextMenu]);
 
   const menuItems = [
     { icon: 'doc.on.clipboard', title: t('Вставить из буфера', 'Paste from clipboard'), subtitle: t('добавится сразу', 'added right away'),
@@ -220,7 +222,39 @@ function Root({ initial }) {
       action: () => { setMenuOpen(false); setSheet({ kind: 'add', mode: 'links' }); } }
   ];
 
-  const context = useMemo(() => ({ palette: p, state, act }), [p, state]);
+  const openContextMenu = (kind,id,event) => {
+    const rect=event.currentTarget.getBoundingClientRect();
+    const x=event.clientX || rect.right;
+    const y=event.clientY || rect.bottom;
+    setMenuOpen(false);
+    setContextMenu({kind,id,anchor:{left:px(x),top:px(y)}});
+  };
+  const dismissContext=()=>setContextMenu(null);
+  const callContext=(name,id)=>{dismissContext();act(name,id).catch(error=>show(error.message,true));};
+  const contextItems=(()=>{
+    if(!contextMenu)return [];
+    const {kind,id}=contextMenu;
+    if(kind==='server'){
+      const server=state.store.servers.find(s=>s.id===id);
+      if(!server)return [];
+      return [
+        {icon:'power',title:t('Подключиться','Connect'),action:()=>callContext('connect',id)},
+        {icon:'speedometer',title:t('Замерить задержку','Measure latency'),action:()=>callContext('ping',id)},
+        ...(server.sourceLink?[{icon:'doc.on.clipboard',title:t('Скопировать ссылку','Copy link'),action:()=>callContext('copyServerLink',id)}]:[]),
+        ...(!server.subscriptionID?[{icon:'close',title:t('Удалить','Delete'),destructive:true,separatorAbove:true,action:()=>callContext('removeServer',id)}]:[])
+      ];
+    }
+    const subscription=state.store.subscriptions.find(s=>s.id===id);
+    if(!subscription)return [];
+    return [
+      {icon:'pencil',title:t('Переименовать…','Rename…'),action:()=>{dismissContext();setSheet({kind:'rename',id});}},
+      {icon:'arrow.clockwise',title:t('Обновить','Refresh'),action:()=>callContext('refresh',id)},
+      {icon:'doc.on.clipboard',title:t('Скопировать ссылку','Copy link'),action:()=>callContext('copySubscriptionLink',id)},
+      {icon:'close',title:t('Удалить подписку','Delete subscription'),destructive:true,separatorAbove:true,action:()=>callContext('removeSubscription',id)}
+    ];
+  })();
+  useEffect(()=>{if(contextMenu && !contextItems.length)setContextMenu(null);},[contextMenu,contextItems.length]);
+  const context = useMemo(() => ({ palette: p, state, act, openContextMenu }), [p, state]);
   const renamed = sheet && sheet.kind === 'rename' ? state.store.subscriptions.find((x) => x.id === sheet.id) : null;
 
   // Меню «плюс» — у кнопки в шапке боковой панели.
@@ -236,7 +270,7 @@ function Root({ initial }) {
           <${Sidebar} tab=${tab} onTab=${(id) => setTab(id)}
                       collapsed=${collapsed} onToggleCollapse=${toggleCollapsed} onFocusSearch=${focusSearch}
                       search=${search} onSearch=${onSearch} searchRef=${searchRef}
-                      adding=${adding} onAdd=${() => setMenuOpen(!menuOpen)} />
+                      adding=${adding} onAdd=${() => {setContextMenu(null);setMenuOpen(!menuOpen);}} />
 
           <div class="main">
             <${PageHeader} tab=${tab} search=${search} state=${state} p=${p} />
@@ -257,7 +291,10 @@ function Root({ initial }) {
           <button class="close" onClick=${() => act('hide')} title=${t('Закрыть', 'Close')}><${Icon} name="close" size=${13} /></button>
         </div>
 
-        ${menuOpen && html`<${MenuPanel} items=${menuItems} anchor=${menuAnchor} onDismiss=${() => setMenuOpen(false)} />`}
+        ${menuOpen && html`<${MenuPanel} items=${menuItems} anchor=${menuAnchor} label=${t('Добавить','Add')} onDismiss=${() => setMenuOpen(false)} />`}
+
+        ${contextMenu && contextItems.length > 0 && html`<${MenuPanel} items=${contextItems} anchor=${contextMenu.anchor}
+          label=${t('Действия', 'Actions')} onDismiss=${dismissContext} />`}
 
         ${sheet && sheet.kind === 'add' && html`<${AddSheet} initialMode=${sheet.mode} onClose=${() => setSheet(null)} />`}
         ${renamed && html`<${RenameSheet} subscription=${renamed} onClose=${() => setSheet(null)} />`}

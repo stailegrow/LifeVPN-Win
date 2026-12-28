@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // Verify the actual extracted portable payload and signed setup before staging
-// 3.3.0. No signing material is needed by this process.
+// 3.3.x approved drafts. No signing material is needed by this process.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -12,7 +12,7 @@ const { verifySignature, PRODUCT } = require('../src/core/updater');
 const { PIN, ISO } = require('../src/core/country');
 
 const [version, setup, zip, extracted] = process.argv.slice(2);
-assert.equal(version, '3.3.0');
+assert.ok(['3.3.0','3.3.1'].includes(version),'only explicitly approved staged versions');
 const sha = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const read = (file) => fs.readFileSync(file);
 function pe(file) {
@@ -67,7 +67,7 @@ for(const code of ISO)matchPackaged('src/renderer/assets/flags/'+code.toLowerCas
 matchPackaged('src/renderer/assets/flags/LICENSE');
 matchPackaged('src/renderer/assets/holiday-tree/holiday-tree.png');
 matchPackaged('src/renderer/assets/holiday-tree/holiday-tree-lights.json');
-for(const file of ['src/renderer/js/holiday-tree.js','src/renderer/js/theme.js','src/core/country.js','src/core/updater.js'])matchPackaged(file);
+for(const file of ['src/renderer/js/holiday-tree.js','src/renderer/js/theme.js','src/renderer/js/ui.js','src/renderer/js/app.js','src/renderer/styles.css','src/core/settings.js','src/core/country.js','src/core/updater.js'])matchPackaged(file);
 console.log('Portable payload, 249 flags, tree, country database, core and existing publisher signature verified.');
 for(const file of [setup,zip,setup+'.sig']){
   console.log(sha(read(file)),fs.statSync(file).size,path.basename(file));

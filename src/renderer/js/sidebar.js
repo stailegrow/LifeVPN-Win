@@ -204,7 +204,7 @@ function UpdateCard({ collapsed }) {
   }
 
   return html`
-    <div class="update-card">
+    <div class="update-card module-frame">
       <div class="row" style="gap:8px">
         <${Icon} name="sparkles" size=${s(12) * 1.25} style=${{ color: css(p.accentText) }} />
         <span class="truncate" style=${font('heading', 12, { color: css(p.textPrimary) })}>${title}</span>

@@ -327,8 +327,10 @@ export function ServerRow({ server, measured, latency, isActive, isSelected, onS
   const { palette: p } = useApp();
   return html`
     <div class=${`server-row ${isSelected ? 'selected' : ''}`}
+         role="button" tabIndex="0" aria-pressed=${isSelected}
          onClick=${onSelect}
-         onContextMenu=${(e) => { e.preventDefault(); if (onContext) onContext(); }}>
+         onKeyDown=${(e)=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();onContext?.(e);}else if(e.key==='Enter'||e.key===' '){e.preventDefault();onSelect?.();}}}
+         onContextMenu=${(e) => { e.preventDefault(); e.currentTarget.focus({preventScroll:true}); if (onContext) onContext(e); }}>
       <${CodeBadge} country=${server.country} highlighted=${isSelected || isActive} />
       <span class="col" style="gap:2px; min-width:0; flex: 1 1 auto">
         <span class="truncate" title=${titleOf(server.displayName)} style=${font('heading', 12, { color: css(p.textPrimary) })}>${titleOf(server.displayName)}</span>

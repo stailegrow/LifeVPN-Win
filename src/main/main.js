@@ -407,6 +407,14 @@ const actions = {
 
   readClipboard() { return readClipboard(clipboard, nativeImage); },
   writeClipboard(text) { return clipboard.writeText(String(text || '')); },
+  copyServerLink(id) {
+    const server = findServer(id);
+    if (server && server.sourceLink) return copyLink(server.sourceLink);
+  },
+  copySubscriptionLink(id) {
+    const subscription = store.subscriptions.find((s) => s.id === id);
+    if (subscription && subscription.url) return copyLink(subscription.url);
+  },
 
   async chooseImage() {
     const result = await dialog.showOpenDialog(mainWindow, {
@@ -441,37 +449,6 @@ const actions = {
   async installUpdate() { await updater.install((url) => shell.openExternal(url)); },
 
   openCameraSettings() { shell.openExternal('ms-settings:privacy-webcam'); },
-
-  /** Контекстное меню строки сервера — системное, как на маке. */
-  serverMenu(id) {
-    const server = findServer(id);
-    if (!server || !mainWindow) return;
-    const items = [
-      { label: t('Подключиться', 'Connect'), click: () => actions.connect(id) },
-      { label: t('Замерить задержку', 'Measure latency'), click: () => store.ping(id) }
-    ];
-    if (server.sourceLink) {
-      items.push({ label: t('Скопировать ссылку', 'Copy link'), click: () => copyLink(server.sourceLink) });
-    }
-    if (!server.subscriptionID) {
-      items.push({ type: 'separator' });
-      items.push({ label: t('Удалить', 'Delete'), click: () => store.remove([id]) });
-    }
-    Menu.buildFromTemplate(items).popup({ window: mainWindow });
-  },
-
-  /** Меню «…» у подписки. Переименование открывает окно в интерфейсе. */
-  subscriptionMenu(id) {
-    const subscription = store.subscriptions.find((s) => s.id === id);
-    if (!subscription || !mainWindow) return;
-    Menu.buildFromTemplate([
-      { label: t('Переименовать…', 'Rename…'), click: () => mainWindow.webContents.send('ui', { rename: id }) },
-      { label: t('Обновить', 'Refresh'), click: () => store.refresh(id) },
-      { label: t('Скопировать ссылку', 'Copy link'), click: () => copyLink(subscription.url) },
-      { type: 'separator' },
-      { label: t('Удалить подписку', 'Delete subscription'), click: () => store.removeSubscription(id) }
-    ]).popup({ window: mainWindow });
-  },
 
   minimize() { if (mainWindow) mainWindow.minimize(); },
   hide() { if (mainWindow) mainWindow.close(); },

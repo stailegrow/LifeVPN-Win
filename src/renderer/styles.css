@@ -445,6 +445,7 @@ input, textarea {
   transition: background 0.14s, box-shadow 0.14s;
 }
 .server-row:hover { background: var(--hover); }
+.server-row:focus-visible { outline: 1px solid var(--accent-text); outline-offset: -1px; }
 .server-row.selected, .server-row.selected:hover {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent);
@@ -725,7 +726,9 @@ textarea.field::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--t
   width: 250px;
   padding: 6.3px;
   background: var(--bg);
-  border-radius: 11.7px;
+  border-radius: 19.8px;
+  max-height: calc(100% - 16px);
+  overflow: hidden auto;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.20), inset 0 0 0 1px var(--glass-edge);
   animation: fade-in 0.12s ease-out;
 }
@@ -785,7 +788,7 @@ textarea.field::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--t
   display: flex;
   flex-direction: column;
   background: var(--bg);
-  border-radius: 14px;
+  border-radius: 19.8px;
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--glass-edge);
   overflow: hidden;
   animation: sheet-in 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.1);
@@ -806,7 +809,8 @@ textarea.field::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--t
 .confirm {
   width: 300px;
   background: var(--bg);
-  border-radius: 12px;
+  border-radius: 19.8px;
+  overflow: hidden;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3), inset 0 0 0 1px var(--glass-edge);
   padding: 14px;
   display: flex; flex-direction: column; gap: 8px;
@@ -872,7 +876,12 @@ textarea.field::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--t
   box-shadow: inset 0 0 0 1.7px var(--module-edge), 0 4px 9px var(--module-shadow);
 }
 .module-frame.sidebar { --module-radius: 21.6px; }
-.module-frame.sheet { --module-radius: 14px; box-shadow: inset 0 0 0 1.7px var(--module-edge), 0 12px 34px rgba(0,0,0,.35); }
+/* Shared popup radius; same centerline spacing as the module cards. */
+.module-frame.sheet { --module-radius: 19.8px; box-shadow: inset 0 0 0 1.7px var(--module-edge), 0 12px 34px rgba(0,0,0,.35); }
+.module-frame.menu-panel { position:absolute; --module-radius:19.8px; box-shadow: inset 0 0 0 1.7px var(--module-edge), 0 6px 16px rgba(0,0,0,.20); }
+.module-frame.confirm { --module-radius:19.8px; box-shadow: inset 0 0 0 1.7px var(--module-edge), 0 10px 28px rgba(0,0,0,.30); }
+.module-frame.notice { position:absolute; --module-radius:14.4px; }
+.module-frame.update-card { --module-radius:12.6px; }
 .module-frame::before {
   content: "";
   position: absolute;

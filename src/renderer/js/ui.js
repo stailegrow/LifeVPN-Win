@@ -1,7 +1,7 @@
 // Базовые элементы интерфейса: перенос Glass.swift, Components.swift и
 // HUDControls.swift мак-версии 3.x.
 
-import { html, useState, useEffect, useRef, createContext, useContext } from '../vendor/preact-htm.js';
+import { html, useState, useEffect, useLayoutEffect, useRef, createContext, useContext } from '../vendor/preact-htm.js';
 import { Icon } from './icons.js';
 import { s, ts, css } from './theme.js';
 
@@ -175,22 +175,49 @@ export function Sheet({ title, subtitle, children, footer, onClose }) {
 // кнопки «плюс» в боковой панели.
 // ---------------------------------------------------------------------------
 
-export function MenuPanel({ items, onDismiss, anchor }) {
+export function MenuPanel({ items, onDismiss, anchor, label }) {
   const { palette: p } = useApp();
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onDismiss(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  const panel = useRef(null);
+  const originalFocus = useRef(null);
+  useLayoutEffect(() => {
+    const node=panel.current;
+    if (!node) return;
+    originalFocus.current=document.activeElement;
+    // Keep popup geometry unchanged but clamp it inside the actual window
+    // when the user opens a context menu near a right/bottom edge.
+    const clamp=()=>{
+      const rect=node.getBoundingClientRect();
+      node.style.left=px(Math.max(8,Math.min(rect.left,window.innerWidth-rect.width-8)));
+      node.style.top=px(Math.max(8,Math.min(rect.top,window.innerHeight-rect.height-8)));
+    };
+    clamp();
+    node.querySelector('button')?.focus({preventScroll:true});
+    window.addEventListener('resize',clamp);
+    return ()=>window.removeEventListener('resize',clamp);
+  }, [anchor.left,anchor.top]);
+  const restoreFocus=()=>{if(originalFocus.current?.isConnected)originalFocus.current.focus({preventScroll:true});};
+  const dismiss = () => {restoreFocus();onDismiss();};
+  // React/Preact installs the actual DOM key handler together with the
+  // popup, before initial focus. No asynchronous effect registration gap.
+  const onKey = (e) => {
+    if(e.key==='Escape' || e.key==='Tab'){e.preventDefault();e.stopPropagation();dismiss();return;}
+    if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key) || !panel.current?.contains(document.activeElement))return;
+    const buttons=[...panel.current.querySelectorAll('button:not(:disabled)')];
+    if(!buttons.length)return;
+    const current=buttons.indexOf(document.activeElement);
+    const next=e.key==='Home'?0:e.key==='End'?buttons.length-1:
+      (current+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length;
+    e.preventDefault();e.stopPropagation();buttons[next].focus({preventScroll:true});
+  };
   return html`
-    <div class="overlay-layer" onMouseDown=${(e) => { if (e.target === e.currentTarget) onDismiss(); }}>
-      <div class="menu-panel" style=${anchor}>
+    <div class="overlay-layer" onMouseDown=${(e) => { if (e.target === e.currentTarget) dismiss(); }}>
+      <div class="menu-panel module-frame" ref=${panel} style=${anchor} onKeyDown=${onKey} role="menu" aria-label=${label}>
         ${items.map((item) => html`
-          ${item.separatorAbove && html`<div class="menu-separator" />`}
-          <button class="menu-row" onClick=${item.action}>
+          ${item.separatorAbove && html`<div class="menu-separator" role="separator" />`}
+          <button type="button" class="menu-row" role="menuitem" onClick=${()=>{restoreFocus();item.action();}}>
             <${Icon} name=${item.icon} size=${s(11) * 1.25} />
             <span class="col" style="gap:1px">
-              <span style=${font('body', 12, { color: css(p.textPrimary) })}>${item.title}</span>
+              <span style=${font('body', 12, { color: css(item.destructive ? p.bad : p.textPrimary) })}>${item.title}</span>
               ${item.subtitle && html`<span style=${font('code', 9, { color: css(p.textSecondary, 0.8) })}>${item.subtitle}</span>`}
             </span>
           </button>`)}
@@ -206,7 +233,7 @@ export function NoticeBanner({ text, isError, leaving }) {
   const { palette: p } = useApp();
   const tint = isError ? p.bad : p.good;
   return html`
-    <div class=${`notice glass elevated ${leaving ? 'leaving' : ''}`}>
+    <div class=${`notice glass elevated module-frame ${leaving ? 'leaving' : ''}`}>
       <${Icon} name=${isError ? 'exclamationmark.triangle.fill' : 'checkmark.circle.fill'} size=${s(12) * 1.25}
                style=${{ color: css(tint), marginTop: '1px' }} />
       <span style=${font('body', 11.5, { color: css(p.textPrimary), lineHeight: 1.3 })}>${text}</span>
@@ -259,9 +286,26 @@ export function uptime(startISO, now) {
 
 export function Confirm({ title, message, buttons, onCancel }) {
   const { palette: p } = useApp();
+  const panel=useRef(null);
+  const cancelRef=useRef(onCancel);
+  cancelRef.current=onCancel;
+  useLayoutEffect(()=>{
+    const previous=document.activeElement;
+    // Focus Cancel (the non-destructive choice) instead of an action.
+    panel.current?.querySelector('button:last-child')?.focus({preventScroll:true});
+    const escape=(event)=>{
+      if(event.key!=='Escape')return;
+      event.preventDefault();event.stopImmediatePropagation();cancelRef.current();
+    };
+    window.addEventListener('keydown',escape,true);
+    return()=>{
+      window.removeEventListener('keydown',escape,true);
+      if(previous?.isConnected)previous.focus({preventScroll:true});
+    };
+  },[]);
   return html`
     <div class="confirm-backdrop" onMouseDown=${(e) => { if (e.target === e.currentTarget) onCancel(); }}>
-      <div class="confirm">
+      <div class="confirm module-frame" ref=${panel} role="alertdialog" aria-modal="true" aria-label=${title}>
         <div style=${font('heading', 12.5, { color: css(p.textPrimary), textAlign: 'center' })}>${title}</div>
         <div style=${font('body', 11, { color: css(p.textSecondary), textAlign: 'center', marginBottom: '4px' })}>${message}</div>
         ${buttons.map((b) => (b.role === 'destructive'

@@ -35,7 +35,7 @@ function InlineNote({ icon, tint, text }) {
 // ---------------------------------------------------------------------------
 
 export function HomeTab({ onAddSubscription, onPaste }) {
-  const { palette: p, state, act } = useApp();
+  const { palette: p, state, act, openContextMenu } = useApp();
   const { store, connection: c } = state;
   const selected = store.servers.find((x) => x.id === store.selectedID) || null;
   const isConnected = c.state.kind === 'connected';
@@ -114,7 +114,7 @@ export function HomeTab({ onAddSubscription, onPaste }) {
                   isActive=${isConnected && c.activeServer && c.activeServer.id === server.id}
                   isSelected=${store.selectedID === server.id}
                   onSelect=${() => act('select', server.id)}
-                  onContext=${() => act('serverMenu', server.id)} />`)}
+                  onContext=${(e) => openContextMenu('server', server.id, e)} />`)}
             </div>
           </div>`}
 
@@ -135,7 +135,7 @@ export function HomeTab({ onAddSubscription, onPaste }) {
 // ---------------------------------------------------------------------------
 
 export function ServersTab({ query }) {
-  const { palette: p, state, act } = useApp();
+  const { palette: p, state, act, openContextMenu } = useApp();
   const { store, connection: c } = state;
   const isConnected = c.state.kind === 'connected';
 
@@ -175,7 +175,7 @@ export function ServersTab({ query }) {
                 isActive=${isConnected && c.activeServer && c.activeServer.id === server.id}
                 isSelected=${store.selectedID === server.id}
                 onSelect=${() => act('select', server.id)}
-                onContext=${() => act('serverMenu', server.id)} />`)}
+                onContext=${(e) => openContextMenu('server', server.id, e)} />`)}
           </div>`}
     <//>`;
 
@@ -187,7 +187,7 @@ export function ServersTab({ query }) {
         const members = filtered(store.servers.filter((x) => x.subscriptionID === subscription.id));
         return html`
           ${group(subscription.id, subscription.displayName, subtitleOf(subscription), members, html`
-            <button class="dots-btn" title=${t('Действия', 'Actions')} onClick=${() => act('subscriptionMenu', subscription.id)}>
+            <button class="dots-btn" title=${t('Действия', 'Actions')} onClick=${(e) => openContextMenu('subscription', subscription.id, e)}>
               <${Icon} name="ellipsis" size=${16} />
             </button>`)}
           ${members.length > 0 && html`<${LatencyCard} key=${`${subscription.id}-latency`} servers=${members} />`}`;

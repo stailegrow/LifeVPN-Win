@@ -135,7 +135,7 @@ export function DirectDomainsSheet({ onClose }) {
       <${OutlineButton} onClick=${close}>${t('Закрыть', 'Close')}<//>
       <${AccentButton} onClick=${save} disabled=${!hasChanges}>${t('Сохранить', 'Save')}<//>`}>
       <${TextArea} value=${text} onInput=${setText} height=${s(150)} autoFocus />
-      <span style=${font('code', 10, { color: css(p.textSecondary, 0.7) })}>${t('Например: vexch01.uvi.lan', 'For example: vexch01.uvi.lan')}</span>
+      <span style=${font('code', 10, { color: css(p.textSecondary, 0.7) })}>${t('Например: mail.example.local', 'For example: mail.example.local')}</span>
     <//>
     ${confirming && html`
       <${Confirm} title=${t('Изменения не сохранены', 'Changes are not saved')}
