@@ -153,16 +153,16 @@ export function drawBackground(canvas, p, time, subdued = false, snowOpacity = 0
 const fract = v => v - Math.floor(v);
 /** Stable holiday-only snowfall. Same clock as aurora; no extra frame source. */
 export function snowParticles(w,h,phase) {
-  const count = Math.max(18,Math.min(28,Math.round(24*w*h/372000)));
+  const count = Math.max(32,Math.min(48,Math.round(42*w*h/372000)));
   return Array.from({length:count},(_,i)=>{
     const k=i+1, origin=fract(k*.61803398875), lane=fract(k*.7548776662);
     const period=32+24*fract(k*.41421356237);
     return {
       x:lane*w+(6+8*fract(k*.232051))*Math.sin(phase*2*Math.PI/(8+6*fract(k*.271828))+k),
       y:fract(origin+phase/period)*(h+20)-10,
-      flake:k%5===0,
-      radius:k%5===0?3.2+1.3*fract(k*.38196601125):.9+1.5*fract(k*.38196601125),
-      alpha:.20+.18*fract(k*.566012)
+      radius:2.5+2.9*fract(k*.381966),
+      rotation:(fract(k*.3125)-.5)*Math.PI/3+.16*Math.sin(phase*.16+k),
+      alpha:.20+.25*fract(k*.569840)
     };
   });
 }
@@ -170,24 +170,21 @@ function drawSnow(ctx,w,h,phase,opacity) {
   ctx.save();
   ctx.globalCompositeOperation='source-over';
   for(const p of snowParticles(w,h,phase)) {
-    ctx.strokeStyle=ctx.fillStyle=css(WHITE,p.alpha*opacity);
+    ctx.strokeStyle=css(WHITE,p.alpha*opacity);
     ctx.beginPath();
-    if(!p.flake) {
-      ctx.arc(p.x,p.y,p.radius,0,Math.PI*2);
-      ctx.fill();
-    } else {
-      ctx.lineWidth=.65; ctx.lineCap='round';
-      for(let arm=0;arm<6;arm++){
-        const a=arm*Math.PI/3, dx=Math.cos(a),dy=Math.sin(a);
-        ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+p.radius*dx,p.y+p.radius*dy);
-        for(const side of [-1,1]){
-          const q=a+side*2.35, b=p.radius*.66;
-          ctx.moveTo(p.x+b*dx,p.y+b*dy);
-          ctx.lineTo(p.x+b*dx+p.radius*.31*Math.cos(q),p.y+b*dy+p.radius*.31*Math.sin(q));
-        }
+    ctx.lineWidth=.65+.045*p.radius; ctx.lineCap='round';
+    // Every particle is a six-arm snowflake, including the small distant
+    // ones. Each radial arm forks twice, rather than drawing a circle/dot.
+    for(let arm=0;arm<6;arm++){
+      const a=arm*Math.PI/3+p.rotation, dx=Math.cos(a),dy=Math.sin(a);
+      ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+p.radius*dx,p.y+p.radius*dy);
+      for(const side of [-1,1]){
+        const q=a+side*.62, b=p.radius*.60;
+        ctx.moveTo(p.x+b*dx,p.y+b*dy);
+        ctx.lineTo(p.x+b*dx+p.radius*.32*Math.cos(q),p.y+b*dy+p.radius*.32*Math.sin(q));
       }
-      ctx.stroke();
     }
+    ctx.stroke();
   }
   ctx.restore();
 }

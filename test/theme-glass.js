@@ -53,13 +53,12 @@ const { PALETTE_IDS } = require('../src/core/settings');
   assert.match(draw,/time \* 1\.25/);
   const drawModule=draw.replace("'./theme.js'","'data:text/javascript;base64,"+Buffer.from(source).toString('base64')+"'");
   const {snowParticles}=await import('data:text/javascript;base64,'+Buffer.from(drawModule).toString('base64'));
-  for(const [w,h,n] of [[620,600,24],[160,160,18],[1400,900,28]]){
+  for(const [w,h,n] of [[620,600,42],[160,160,32],[1400,900,48]]){
     const first=snowParticles(w,h,0);
     assert.equal(first.length,n);
     assert.deepEqual(first,snowParticles(w,h,0));
     assert.notDeepEqual(first,snowParticles(w,h,1));
-    assert.equal(first.filter(p=>p.flake).length,Math.floor(n/5));
-    assert.ok(first.every(p=>p.alpha>=.20&&p.alpha<=.38&&p.y>=-10&&p.y<=h+10));
+    assert.ok(first.every(p=>p.radius>=2.5&&p.radius<=5.4&&Number.isFinite(p.rotation)&&p.alpha>=.20&&p.alpha<=.45&&p.y>=-10&&p.y<=h+10));
   }
   const styles = fs.readFileSync(path.join(__dirname, '../src/renderer/styles.css'), 'utf8');
   assert.match(styles, /backdrop-filter: blur\(18px\) saturate\(1.4\)/);
