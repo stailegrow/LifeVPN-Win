@@ -29,16 +29,7 @@ const light = {
   good: hex(0x8FD9BE), warn: hex(0xF3C696), bad: hex(0xF3A3AE),
   isDark: false
 };
-const darkVivid = {
-  idleRing: hex(0xFFFFFF, 0.20),
-  good: hex(0x4ADE9A), warn: hex(0xF5B451), bad: hex(0xFF6B6B),
-  isDark: true
-};
-
-/**
- * Сначала — основная «Life night» и остальные тёмные; прежние пастельные
- * остаются для тех, кто к ним привык.
- */
+/** Четыре сохранённые палитры Life VPN. Цвета и идентификаторы неизменны. */
 export const PALETTES = [
   // «Life night» — основная тема: настоящий чёрный фон с пастельным
   // акцентом. Идентификатор остался прежним, «amoled», чтобы сохранённые
@@ -60,48 +51,6 @@ export const PALETTES = [
     textPrimary: hex(0xF5F1ED), textSecondary: hex(0x9C9087),
     good: hex(0x3CCB7F), warn: hex(0xF5B451), bad: hex(0xFF6B6B),
     blob1: hex(0x4A2310), blob2: hex(0x2E1608), blob3: hex(0x3A1C0C), isDark: true
-  },
-  {
-    ...darkVivid, id: 'amethyst', nameRU: 'Аметист', nameEN: 'Amethyst',
-    background: hex(0x09080F), card: hex(0x1A1824), cardBorder: hex(0xFFFFFF, 0.10),
-    accentStart: hex(0x7C5CFF), accentEnd: hex(0xA48BFF),
-    textPrimary: hex(0xF4F4F7), textSecondary: hex(0x8E8E9C),
-    blob1: hex(0x2A1A5E), blob2: hex(0x5A1230), blob3: hex(0x10283F)
-  },
-  {
-    ...darkVivid, id: 'lagoon', nameRU: 'Лагуна', nameEN: 'Lagoon',
-    background: hex(0x060B0D), card: hex(0x141C20), cardBorder: hex(0xFFFFFF, 0.10),
-    accentStart: hex(0x14B8A6), accentEnd: hex(0x3DDCC8),
-    textPrimary: hex(0xF2F6F7), textSecondary: hex(0x8A979C),
-    blob1: hex(0x0E3B3A), blob2: hex(0x1D1554), blob3: hex(0x10283F)
-  },
-  {
-    ...darkVivid, id: 'amber', nameRU: 'Янтарь', nameEN: 'Amber',
-    background: hex(0x0B0906), card: hex(0x1E1A14), cardBorder: hex(0xFFFFFF, 0.10),
-    accentStart: hex(0xF59E0B), accentEnd: hex(0xFFC14D),
-    textPrimary: hex(0xF7F5F2), textSecondary: hex(0x9C9488),
-    blob1: hex(0x4A2C08), blob2: hex(0x5A1230), blob3: hex(0x10283F)
-  },
-  {
-    ...light, id: 'sky', nameRU: 'Небо', nameEN: 'Sky',
-    background: hex(0xF2F7FD),
-    accentStart: hex(0x9AC7EC), accentEnd: hex(0xB7CBF2), idleRing: hex(0x414352, 0.20),
-    textPrimary: hex(0x43485A), textSecondary: hex(0x8F93A6),
-    blob1: hex(0xD7E8FA), blob2: hex(0xDEE3FB), blob3: hex(0xDBF3E6)
-  },
-  {
-    ...light, id: 'mint', nameRU: 'Мята', nameEN: 'Mint',
-    background: hex(0xEFFAF4),
-    accentStart: hex(0x8FD8BE), accentEnd: hex(0xAEE7CE), idleRing: hex(0x2F4740, 0.20),
-    textPrimary: hex(0x3A4A44), textSecondary: hex(0x8B9C94),
-    blob1: hex(0xD6F1E2), blob2: hex(0xCFEBE0), blob3: hex(0xD9EEF8)
-  },
-  {
-    ...light, id: 'lavender', nameRU: 'Лаванда', nameEN: 'Lavender',
-    background: hex(0xF5F1FC),
-    accentStart: hex(0xBFA8EE), accentEnd: hex(0xD1C2F3), idleRing: hex(0x413C52, 0.20),
-    textPrimary: hex(0x48435A), textSecondary: hex(0x938EA6),
-    blob1: hex(0xE6DEFB), blob2: hex(0xEEE1FA), blob3: hex(0xDDE7FB)
   },
   {
     ...light, id: 'peach', nameRU: 'Персик', nameEN: 'Peach',
@@ -132,13 +81,6 @@ function derive(p) {
       // Как у панели: только тёплое свечение, без холодных соседей.
       orbs = [p.accentStart, hex(0x9A3412), hex(0x7C2D12)];
       break;
-    case 'lagoon':
-      orbs = [p.accentStart, hex(0x5B47D6), hex(0x3BB8E6)];
-      break;
-    case 'amethyst':
-    case 'amber':
-      orbs = [p.accentStart, hex(0xE5383B), hex(0x3BB8E6)];
-      break;
     default:
       orbs = [p.accentStart, p.accentEnd, p.isDark ? hex(0x3BB8E6) : p.blob3];
   }
@@ -148,8 +90,9 @@ function derive(p) {
     onAccent,
     orbs,
     // Подложка стекла: полупрозрачная, чтобы живой фон просвечивал.
-    glass: p.isDark ? { ...p.card, a: p.card.a * 0.55 } : hex(0xFFFFFF, 0.45),
-    glassEdge: p.isDark ? hex(0xFFFFFF, 0.09) : hex(0xFFFFFF, 0.75),
+    glass: p.isDark ? { ...p.card, a: 0.38 } : hex(0xFFFFFF, 0.32),
+    glassSolid: { ...p.card, a: 1 },
+    glassEdge: p.isDark ? hex(0xFFFFFF, 0.15) : hex(0xFFFFFF, 0.70),
     hoverFill: { ...p.textPrimary, a: p.isDark ? 0.07 : 0.06 },
     rowFill: { ...p.textPrimary, a: 0.035 }
   };
@@ -193,6 +136,7 @@ export function cssVariables(p) {
     '--warn': css(p.warn),
     '--bad': css(p.bad),
     '--glass': css(p.glass),
+    '--glass-solid': css(p.glassSolid),
     '--glass-edge': css(p.glassEdge),
     '--hover': css(p.hoverFill),
     '--hover-strong': css(p.hoverFill, 1.8),

@@ -142,8 +142,7 @@ function push() {
 
 function paletteBackground() {
   const backgrounds = {
-    amoled: '#000000', panel: '#0C0A09', amethyst: '#09080F', lagoon: '#060B0D', amber: '#0B0906',
-    sky: '#F2F7FD', mint: '#EFFAF4', lavender: '#F5F1FC', peach: '#FDF5EC', rose: '#FDF0F5'
+    amoled: '#000000', panel: '#0C0A09', peach: '#FDF5EC', rose: '#FDF0F5'
   };
   return backgrounds[settings.get('paletteID')] || backgrounds.amoled;
 }

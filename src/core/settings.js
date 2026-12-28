@@ -7,7 +7,14 @@ const models = require('./models');
 const { writeAtomic, readJSON } = require('./atomic');
 
 /** Темы интерфейса — те же, что в renderer/js/theme.js. */
-const PALETTE_IDS = ['amoled', 'panel', 'amethyst', 'lagoon', 'amber', 'sky', 'mint', 'lavender', 'peach', 'rose'];
+const PALETTE_IDS = Object.freeze(['amoled', 'panel', 'peach', 'rose']);
+const REMOVED_PALETTES = new Map([
+  ['amber', 'panel'], ['amethyst', 'amoled'], ['lagoon', 'amoled'],
+  ['sky', 'peach'], ['mint', 'peach'], ['lavender', 'peach']
+]);
+function normalizePalette(id) {
+  return PALETTE_IDS.includes(id) ? id : REMOVED_PALETTES.get(id) || 'amoled';
+}
 
 /**
  * Пользовательские настройки. Живут отдельно от списка серверов, чтобы
@@ -30,18 +37,18 @@ class AppSettings extends EventEmitter {
     };
     const stored = readJSON(paths.settings()) || {};
     this.data = { ...defaults, ...stored };
-    // Основная тема — чёрная «Life night»: при первом запуске версии, где
-    // она появилась, переключаемся на неё один раз. Убранные темы («Рубин»,
-    // «Ночь») тоже превращаются в неё.
-    const needsLifeNight = stored.lifeNightApplied !== true;
-    this.data.paletteID = needsLifeNight || !PALETTE_IDS.includes(this.data.paletteID) ? 'amoled' : this.data.paletteID;
+    // Сохраняем четыре старых ID, другие темы заменяем ближайшими.
+    // Миграция идемпотентна: следующий выбор пользователя не меняется.
+    const normalized = normalizePalette(this.data.paletteID);
+    const needsMigration = stored.paletteID !== normalized || stored.lifeNightApplied !== true;
+    this.data.paletteID = normalized;
     this.data.obsidianApplied = true;
     this.data.lifeNightApplied = true;
     // Старый файл без части полей должен читаться, а не сбрасывать всё.
     this.data.routing = models.makeRoutingConfig({ ...defaults.routing, ...(stored.routing || {}) });
     if (!this.data.language) this.data.language = L.systemLanguage(systemLocale);
     L.setLanguage(this.data.language);
-    if (needsLifeNight) this.save();
+    if (needsMigration) this.save();
   }
 
   get(key) {
@@ -55,6 +62,7 @@ class AppSettings extends EventEmitter {
   /** Частичное обновление. Язык применяется сразу. */
   update(patch) {
     const next = { ...this.data, ...patch };
+    if (Object.hasOwn(patch, "paletteID")) next.paletteID = normalizePalette(patch.paletteID);
     if (patch.routing) next.routing = models.makeRoutingConfig({ ...this.data.routing, ...patch.routing });
     if (patch.socksPort != null) next.socksPort = clampPort(patch.socksPort, this.data.socksPort);
     if (patch.httpPort != null) next.httpPort = clampPort(patch.httpPort, this.data.httpPort);

@@ -402,16 +402,40 @@ check('сравнение версий — по числам', () => {
   expect(!isNewer('2.2.0', '3.1.1'), 'старая версия не новее');
   expect(!isNewer('9.9.9', 'dev'), 'разработческий запуск обновлений не предлагает');
 });
-check('старые настройки переезжают на тему «Life night» один раз', () => {
+check('четыре темы и миграция без потери настроек', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lifevpn-settings-'));
   const paths = require('../src/core/paths');
-  paths.setRoot(dir);
-  const { AppSettings } = require('../src/core/settings');
-  fs.writeFileSync(paths.settings(), JSON.stringify({ paletteID: 'night', language: 'ru' }));
-  equal(new AppSettings('ru').get('paletteID'), 'amoled', 'убранная «Ночь» → Life night');
-  const second = new AppSettings('ru');
-  second.update({ paletteID: 'panel' });
-  equal(new AppSettings('ru').get('paletteID'), 'panel', 'дальше выбор пользователя не трогаем');
+  const { AppSettings, PALETTE_IDS } = require('../src/core/settings');
+  try {
+    paths.setRoot(dir);
+    equal(PALETTE_IDS, ['amoled', 'panel', 'peach', 'rose'], 'только четыре темы');
+    for (const [old, next] of Object.entries({
+      amoled: 'amoled', panel: 'panel', peach: 'peach', rose: 'rose',
+      amber: 'panel', amethyst: 'amoled', lagoon: 'amoled',
+      sky: 'peach', mint: 'peach', lavender: 'peach', night: 'amoled', unknown: 'amoled'
+    })) {
+      for (const lifeNightApplied of [true, false]) {
+        fs.writeFileSync(paths.settings(), JSON.stringify({
+          paletteID: old, lifeNightApplied, language: 'ru', socksPort: 21234,
+          routing: { directDomains: ['mail.example.com'], bypassLAN: false }
+        }));
+        const settings = new AppSettings('ru');
+        equal(settings.get('paletteID'), next, 'миграция ' + old);
+        equal(settings.get('socksPort'), 21234, 'порт не меняется');
+        equal(settings.routing.directDomains, ['mail.example.com'], 'правила не меняются');
+        equal(settings.routing.bypassLAN, false, 'обход LAN не меняется');
+        equal(JSON.parse(fs.readFileSync(paths.settings())).paletteID, next, 'сохранено на диск');
+        equal(new AppSettings('ru').get('paletteID'), next, 'повторный запуск');
+        settings.update({ paletteID: 'rose' });
+        equal(new AppSettings('ru').get('paletteID'), 'rose', 'новый выбор сохранён');
+      }
+    }
+    const settings = new AppSettings('ru');
+    settings.update({ paletteID: 'mint' });
+    equal(settings.get('paletteID'), 'peach', 'старый ID из IPC нормализуется');
+    settings.update({ paletteID: 'unknown' });
+    equal(new AppSettings('ru').get('paletteID'), 'amoled', 'неизвестный ID нормализуется');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 check('свои исключения и обход LAN сохраняются при смене режима', () => {

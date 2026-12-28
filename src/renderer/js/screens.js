@@ -357,7 +357,7 @@ function ThemeTile({ option, on, onPick }) {
   const { palette: p } = useApp();
   const name = t(option.nameRU, option.nameEN);
   return html`
-    <button class=${`theme-tile ${on ? 'on' : ''}`} onClick=${onPick} title=${name}>
+    <button class=${`theme-tile ${on ? 'on' : ''}`} onClick=${onPick} title=${name} aria-pressed=${on}>
       <span class="theme-preview" style=${{
         background: `radial-gradient(circle at 100% 0%, ${css(option.accentStart, option.isDark ? 0.55 : 0.35)} 0, transparent ${px(s(48))}), ${css(option.background)}`
       }}>
@@ -378,15 +378,6 @@ export function SettingsTab() {
   const routing = settings.routing;
   const update = (patch) => act('updateSettings', patch);
   const u = state.updater;
-
-  const themeRow = (title, options) => html`
-    <div class="col" style=${{ gap: px(s(7)) }}>
-      <span style=${font('label', 10.5, { color: css(p.textSecondary) })}>${title}</span>
-      <div class="theme-grid">
-        ${options.map((option) => html`<${ThemeTile} key=${option.id} option=${option} on=${settings.paletteID === option.id}
-                                                      onPick=${() => update({ paletteID: option.id })} />`)}
-      </div>
-    </div>`;
 
   // «Xray 26.10.21» — без девиза, хеша сборки и версии Go.
   const coreVersion = state.core.xrayVersion
@@ -415,8 +406,10 @@ export function SettingsTab() {
   return html`
     <${Scroll} gap=${14}>
       <${Card} title=${t('Тема', 'Theme')}>
-        ${themeRow(t('Тёмные', 'Dark'), PALETTES.filter((x) => x.isDark))}
-        ${themeRow(t('Светлые', 'Light'), PALETTES.filter((x) => !x.isDark))}
+        <div class="theme-grid" role="group" aria-label=${t('Тема', 'Theme')}>
+          ${PALETTES.map((option) => html`<${ThemeTile} key=${option.id} option=${option} on=${settings.paletteID === option.id}
+                                                        onPick=${() => update({ paletteID: option.id })} />`)}
+        </div>
       <//>
 
       <${Card} title=${t('Поведение', 'Behaviour')}>
