@@ -51,11 +51,22 @@ const { PALETTE_IDS } = require('../src/core/settings');
   assert.equal(clock.step(901),3);
   const draw=fs.readFileSync(path.join(__dirname,'../src/renderer/js/draw.js'),'utf8');
   assert.match(draw,/time \* 1\.25/);
+  const drawModule=draw.replace("'./theme.js'","'data:text/javascript;base64,"+Buffer.from(source).toString('base64')+"'");
+  const {snowParticles}=await import('data:text/javascript;base64,'+Buffer.from(drawModule).toString('base64'));
+  for(const [w,h,n] of [[620,600,24],[160,160,18],[1400,900,28]]){
+    const first=snowParticles(w,h,0);
+    assert.equal(first.length,n);
+    assert.deepEqual(first,snowParticles(w,h,0));
+    assert.notDeepEqual(first,snowParticles(w,h,1));
+    assert.equal(first.filter(p=>p.flake).length,Math.floor(n/5));
+    assert.ok(first.every(p=>p.alpha>=.20&&p.alpha<=.38&&p.y>=-10&&p.y<=h+10));
+  }
   const styles = fs.readFileSync(path.join(__dirname, '../src/renderer/styles.css'), 'utf8');
   assert.match(styles, /backdrop-filter: blur\(18px\) saturate\(1.4\)/);
   assert.match(styles, /prefers-reduced-transparency: reduce/);
   assert.match(styles, /inset 0 0 0 1\.7px var\(--module-edge\)/);
-  assert.match(styles, /inset 0 0 0 0\.8px var\(--module-inner\)/);
+  assert.match(styles, /padding: \.8px/);
+  assert.match(styles, /border-radius: calc\(var\(--module-radius\) - 3\.15px\)/);
   assert.match(styles, /\.theme-grid \{[^}]*overflow-x: auto/);
   console.log('Life glass: retained palette RGB, glass/edge opacity, opaque fallback and theme row verified');
 })().catch((error) => { console.error(error); process.exitCode = 1; });

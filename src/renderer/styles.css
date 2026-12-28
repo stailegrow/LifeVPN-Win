@@ -862,17 +862,61 @@ textarea.field::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--t
 .country-flag { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
 .country-flag img { display:block; object-fit:contain; border-radius:2px; }
 
-/* Large glass modules only: preserve the old radius/padding and all control
-   geometry. The stronger outer and recessed inner edge give glass its depth. */
+/* Concentric double module edge. Both strokes are inside their respective
+   rounded border-boxes: outer centerline R-.85, inner R-3.55.
+   Centerline gap 2.70px, free gap 1.45px, including rounded corners. */
 .glass.card, .glass.hero-card, .glass.sidebar {
+  --module-radius: 19.8px;
   position: relative;
-  box-shadow: inset 0 0 0 1.7px var(--module-edge), 0 5px 12px var(--shadow);
+  background-image: var(--module-sheen);
+  box-shadow: inset 0 0 0 1.7px var(--module-edge), 0 4px 9px var(--module-shadow);
 }
+.glass.sidebar { --module-radius: 21.6px; }
 .glass.card::before, .glass.hero-card::before, .glass.sidebar::before {
   content: "";
   position: absolute;
   inset: 3.15px;
+  padding: .8px;
+  box-sizing: border-box;
   pointer-events: none;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 0.8px var(--module-inner);
+  border-radius: calc(var(--module-radius) - 3.15px);
+  background: var(--module-inner);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
 }
+/* Dimensional finish only on filled actions, not rows, inputs or chips. */
+.btn-accent, .btn-danger, .btn-outline, .round-btn, .circle-btn, .pill-btn,
+.power-btn, .side-highlight, .toggle-track, .segment[aria-pressed="true"] {
+  position: relative;
+  box-shadow: 0 2px 3px var(--action-shadow);
+}
+.side-highlight { position: absolute; }
+.btn-accent, .power-btn.on, .side-highlight, .toggle[aria-checked="true"] .toggle-track {
+  background-image: var(--action-sheen), var(--accent-gradient);
+}
+.btn-danger, .segment[aria-pressed="true"] { background-image: var(--action-sheen); }
+.btn-outline, .round-btn, .circle-btn, .pill-btn, .power-btn:not(.on), .toggle:not([aria-checked="true"]) .toggle-track {
+  background-image: var(--neutral-sheen);
+}
+.btn-accent::after, .btn-danger::after, .btn-outline::after, .round-btn::after,
+.circle-btn::after, .pill-btn::after, .power-btn::after, .side-highlight::after,
+.toggle-track::after, .segment[aria-pressed="true"]::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  padding:.8px;
+  box-sizing:border-box;
+  border-radius:inherit;
+  background:var(--action-edge);
+  pointer-events:none;
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask-composite:exclude;
+}
+.btn-accent:active:not(:disabled), .btn-danger:active:not(:disabled),
+.btn-outline:active:not(:disabled), .round-btn:active:not(:disabled),
+.circle-btn:active:not(:disabled), .pill-btn:active:not(:disabled),
+.power-btn:active:not(:disabled) { filter: brightness(.92); }

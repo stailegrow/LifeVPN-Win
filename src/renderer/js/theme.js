@@ -152,7 +152,19 @@ export function cssVariables(p) {
     '--glass-solid': css(p.glassSolid),
     '--glass-edge': css(p.glassEdge),
     '--module-edge': css(hex(0xFFFFFF, p.isDark ? 0.29 : 0.90)),
-    '--module-inner': css(hex(0xFFFFFF, p.isDark ? 0.15 : 0.55)),
+    '--module-inner': p.isDark
+      ? 'linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.11) 46%,rgba(255,255,255,.065))'
+      : 'linear-gradient(180deg,rgba(255,255,255,.94),rgba(0,0,0,.08) 46%,rgba(0,0,0,.16))',
+    '--module-sheen': p.isDark
+      ? 'linear-gradient(180deg,rgba(255,255,255,.045),transparent 36%,transparent 67%,rgba(0,0,0,.07))'
+      : 'linear-gradient(180deg,rgba(255,255,255,.11),transparent 36%,transparent 67%,rgba(0,0,0,.045))',
+    '--module-shadow': p.isDark ? 'rgba(0,0,0,.29)' : 'rgba(0,0,0,.13)',
+    '--action-sheen': 'linear-gradient(180deg,rgba(255,255,255,.16),transparent 43%,transparent 62%,rgba(0,0,0,.14))',
+    '--neutral-sheen': p.isDark
+      ? 'linear-gradient(180deg,rgba(255,255,255,.10),transparent 43%,transparent 62%,rgba(0,0,0,.055))'
+      : 'linear-gradient(180deg,rgba(255,255,255,.28),transparent 43%,transparent 62%,rgba(0,0,0,.055))',
+    '--action-edge': 'linear-gradient(180deg,rgba(255,255,255,.36),rgba(255,255,255,.12) 48%,rgba(0,0,0,.18))',
+    '--action-shadow': p.isDark ? 'rgba(0,0,0,.29)' : 'rgba(0,0,0,.13)',
     '--hover': css(p.hoverFill),
     '--hover-strong': css(p.hoverFill, 1.8),
     '--row': css(p.rowFill),

@@ -39,14 +39,14 @@ export function ObsidianBackground({ animated }) {
   }, []);
   useLayoutEffect(() => {
     if (!active) clock.current.pause();
-    const draw=()=>{if(ref.current)drawBackground(ref.current,p,clock.current.value(),media.subdued);};
+    const draw=()=>{if(ref.current)drawBackground(ref.current,p,clock.current.value(),media.subdued,active?1:.58);};
     draw();
     const observer=new ResizeObserver(draw);
     if(ref.current)observer.observe(ref.current);
     return ()=>observer.disconnect();
   }, [p,active,media.subdued]);
   useTicker(active, (time) => {
-    if (ref.current) drawBackground(ref.current,paletteRef.current,clock.current.step(time),false);
+    if (ref.current) drawBackground(ref.current,paletteRef.current,clock.current.step(time),false,1);
   });
   return html`<canvas ref=${ref} class="bg-canvas" />`;
 }

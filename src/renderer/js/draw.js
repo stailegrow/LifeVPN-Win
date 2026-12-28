@@ -96,7 +96,7 @@ function grain() {
   return tile;
 }
 
-export function drawBackground(canvas, p, time, subdued = false) {
+export function drawBackground(canvas, p, time, subdued = false, snowOpacity = 0) {
   const { ctx, w, h } = prepare(canvas);
   const t0 = time * 1.25;
   ctx.fillStyle = css(p.background);
@@ -147,6 +147,49 @@ export function drawBackground(canvas, p, time, subdued = false) {
   v.addColorStop(1, css(p.background, p.isDark ? (subdued ? 0.42 : 0.34) : (subdued ? 0.30 : 0.26)));
   ctx.fillStyle = v;
   ctx.fillRect(0, 0, w, h);
+  if (p.id === 'holiday' && !subdued && snowOpacity > 0) drawSnow(ctx,w,h,time,snowOpacity);
+}
+
+const fract = v => v - Math.floor(v);
+/** Stable holiday-only snowfall. Same clock as aurora; no extra frame source. */
+export function snowParticles(w,h,phase) {
+  const count = Math.max(18,Math.min(28,Math.round(24*w*h/372000)));
+  return Array.from({length:count},(_,i)=>{
+    const k=i+1, origin=fract(k*.61803398875), lane=fract(k*.7548776662);
+    const period=32+24*fract(k*.41421356237);
+    return {
+      x:lane*w+(6+8*fract(k*.232051))*Math.sin(phase*2*Math.PI/(8+6*fract(k*.271828))+k),
+      y:fract(origin+phase/period)*(h+20)-10,
+      flake:k%5===0,
+      radius:k%5===0?3.2+1.3*fract(k*.38196601125):.9+1.5*fract(k*.38196601125),
+      alpha:.20+.18*fract(k*.566012)
+    };
+  });
+}
+function drawSnow(ctx,w,h,phase,opacity) {
+  ctx.save();
+  ctx.globalCompositeOperation='source-over';
+  for(const p of snowParticles(w,h,phase)) {
+    ctx.strokeStyle=ctx.fillStyle=css(WHITE,p.alpha*opacity);
+    ctx.beginPath();
+    if(!p.flake) {
+      ctx.arc(p.x,p.y,p.radius,0,Math.PI*2);
+      ctx.fill();
+    } else {
+      ctx.lineWidth=.65; ctx.lineCap='round';
+      for(let arm=0;arm<6;arm++){
+        const a=arm*Math.PI/3, dx=Math.cos(a),dy=Math.sin(a);
+        ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+p.radius*dx,p.y+p.radius*dy);
+        for(const side of [-1,1]){
+          const q=a+side*2.35, b=p.radius*.66;
+          ctx.moveTo(p.x+b*dx,p.y+b*dy);
+          ctx.lineTo(p.x+b*dx+p.radius*.31*Math.cos(q),p.y+b*dy+p.radius*.31*Math.sin(q));
+        }
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 
 // ---------------------------------------------------------------------------
@@ -263,6 +306,15 @@ export function drawConnect(canvas, p, state, amps, time, sparkleAge, unit) {
   ctx.fillStyle = body;
   ctx.fill(shape);
 
+  // Additional directional depth follows the same animated vector shape.
+  const polish = ctx.createLinearGradient(0, cy - blobRadius * 1.2, 0, cy + blobRadius * 1.2);
+  polish.addColorStop(0, css(WHITE, .20));
+  polish.addColorStop(.43, css(WHITE, 0));
+  polish.addColorStop(.62, css(hex(0), 0));
+  polish.addColorStop(1, css(hex(0), .22));
+  ctx.fillStyle = polish;
+  ctx.fill(shape);
+
   // Блик внутри пятна: обрезан по его форме, поэтому не вылезает.
   ctx.save();
   ctx.clip(shape);
@@ -277,6 +329,11 @@ export function drawConnect(canvas, p, state, amps, time, sparkleAge, unit) {
   ctx.arc(sx, sy, sr, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+  const edge = ctx.createLinearGradient(0, cy-blobRadius*1.2, 0, cy+blobRadius*1.2);
+  edge.addColorStop(0, css(WHITE,.36));
+  edge.addColorStop(.52, css(WHITE,.10));
+  edge.addColorStop(1, css(hex(0),.24));
+  ctx.strokeStyle=edge; ctx.lineWidth=.9; ctx.stroke(shape);
   ctx.restore();
 
   // Символ внутри неподвижен: он отвечает за состояние.
