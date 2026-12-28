@@ -61,7 +61,7 @@ assert.equal(contents.version,version);
 assert.equal(contents.productName,'Life VPN');
 const root=path.join(__dirname,'..');
 function matchPackaged(file){
-  assert.deepEqual(asar.extractFile(archive,file),read(path.join(root,file)),file);
+  assert.deepEqual(asar.extractFile(archive,path.normalize(file)),read(path.join(root,file)),file);
 }
 for(const code of ISO)matchPackaged('src/renderer/assets/flags/'+code.toLowerCase()+'.svg');
 matchPackaged('src/renderer/assets/flags/LICENSE');
