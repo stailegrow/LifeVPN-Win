@@ -920,3 +920,16 @@ textarea.field::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--t
 .btn-outline:active:not(:disabled), .round-btn:active:not(:disabled),
 .circle-btn:active:not(:disabled), .pill-btn:active:not(:disabled),
 .power-btn:active:not(:disabled) { filter: brightness(.92); }
+
+/* A seasonal decoration in measured unused sidebar space, never a control. */
+.side-scroll.has-holiday-tree { position:relative; }
+.holiday-tree {
+  position:absolute; bottom:8px; left:50%; transform:translateX(-50%);
+  pointer-events:none; user-select:none; isolation:isolate; overflow:hidden;
+}
+.holiday-tree > img, .holiday-tree-lights {
+  position:absolute; inset:0; width:100%; height:100%; display:block;
+  pointer-events:none;
+}
+.holiday-tree > img { object-fit:contain; }
+.holiday-tree-lights { mix-blend-mode:screen; }

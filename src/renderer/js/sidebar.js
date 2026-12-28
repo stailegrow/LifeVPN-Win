@@ -11,6 +11,7 @@ import { useApp, font, px, SectionLabel, AccentButton, Spinner, useNow, uptime }
 import { AppMark, CountryFlag, titleOf } from './widgets.js';
 import { s, css, gradient } from './theme.js';
 import { t } from './i18n.js';
+import { HolidayTree } from './holiday-tree.js';
 
 export const EXPANDED_WIDTH = s(188);
 export const COLLAPSED_WIDTH = s(66);
@@ -46,6 +47,7 @@ export function Sidebar({ tab, onTab, collapsed, onToggleCollapse, onFocusSearch
   // Подсветка активного пункта — одна на всю панель и перетекает к новой
   // строке (matchedGeometryEffect на маке).
   const navRef = useRef(null);
+  const sideScrollRef = useRef(null);
   const highlightRef = useRef(null);
   useLayoutEffect(() => {
     const nav = navRef.current;
@@ -131,7 +133,7 @@ export function Sidebar({ tab, onTab, collapsed, onToggleCollapse, onFocusSearch
               : html`<span class="kbd" style=${font('code', 8.5)}>Ctrl K</span>`}
           </label>`}
 
-      <div class="side-scroll">
+      <div ref=${sideScrollRef} class=${`side-scroll ${p.id === 'holiday' && !collapsed ? 'has-holiday-tree' : ''}`}>
         <div class="col side-nav" ref=${navRef}>
           <div class="side-highlight" ref=${highlightRef} />
           ${section(t('Меню', 'Menu'), html`${navRow('home')}${navRow('servers')}${navRow('routing')}${navRow('stats')}${navRow('logs')}`)}
@@ -142,6 +144,7 @@ export function Sidebar({ tab, onTab, collapsed, onToggleCollapse, onFocusSearch
               ${!collapsed && html`<span class="truncate">${t('Выход', 'Quit')}</span>`}
             </button>`)}
         </div>
+        ${p.id === 'holiday' && !collapsed && html`<${HolidayTree} hostRef=${sideScrollRef} navRef=${navRef} />`}
       </div>
 
       ${state.updater && state.updater.hasUpdate && html`<${UpdateCard} collapsed=${collapsed} />`}

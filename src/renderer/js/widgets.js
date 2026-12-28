@@ -10,6 +10,7 @@ import { drawBackground, drawConnect, drawMark, drawSparkline, AMPLITUDES, lerpA
 import { t, language } from './i18n.js';
 import { validFlag } from './country-flags.js';
 import { createBackgroundClock } from './background-clock.js';
+import { publishHolidayFrame } from './holiday-frame.js';
 import { formatBytes } from './format.js';
 
 // ---------------------------------------------------------------------------
@@ -39,14 +40,20 @@ export function ObsidianBackground({ animated }) {
   }, []);
   useLayoutEffect(() => {
     if (!active) clock.current.pause();
-    const draw=()=>{if(ref.current)drawBackground(ref.current,p,clock.current.value(),media.subdued,active?1:.58);};
+    const draw=()=>{
+      const phase=clock.current.value();
+      if(ref.current)drawBackground(ref.current,p,phase,media.subdued,active?1:.58);
+      if(p.id==='holiday')publishHolidayFrame(phase,active);
+    };
     draw();
     const observer=new ResizeObserver(draw);
     if(ref.current)observer.observe(ref.current);
     return ()=>observer.disconnect();
   }, [p,active,media.subdued]);
   useTicker(active, (time) => {
-    if (ref.current) drawBackground(ref.current,paletteRef.current,clock.current.step(time),false,1);
+    const phase=clock.current.step(time);
+    if(ref.current) drawBackground(ref.current,paletteRef.current,phase,false,1);
+    if(paletteRef.current.id==='holiday')publishHolidayFrame(phase,true);
   });
   return html`<canvas ref=${ref} class="bg-canvas" />`;
 }
