@@ -85,6 +85,7 @@ const { PALETTE_IDS } = require('../src/core/settings');
   assert.match(styles, /inset 0 0 0 1\.7px var\(--module-edge\)/);
   assert.match(styles, /padding: \.8px/);
   assert.match(styles, /\.module-frame::before/);
+  assert.match(styles, /\.module-frame, \.glass\.module-frame \{/);
   assert.match(styles, /\.module-frame\.sheet \{ --module-radius: 19\.8px/);
   assert.match(styles, /\.module-frame\.menu-panel \{ position:absolute; --module-radius:19\.8px/);
   assert.match(styles, /\.module-frame\.confirm \{ --module-radius:19\.8px/);

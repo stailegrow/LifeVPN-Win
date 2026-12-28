@@ -869,7 +869,7 @@ textarea.field::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--t
 /* Concentric double module edge. Both strokes are inside their respective
    rounded border-boxes: outer centerline R-.85, inner R-3.55.
    Centerline gap 2.70px, free gap 1.45px, including rounded corners. */
-.module-frame {
+.module-frame, .glass.module-frame {
   --module-radius: 19.8px;
   position: relative;
   background-image: var(--module-sheen);
