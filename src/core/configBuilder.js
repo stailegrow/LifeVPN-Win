@@ -206,14 +206,15 @@ function dns(config) {
 }
 
 function outbound(config) {
-  const user = { id: config.userID, encryption: config.encryption };
+  // Xray 26.12.22 requires flat VLESS outbound settings.
+  const settings = { address: config.address, port: config.port, id: config.userID, encryption: config.encryption };
   // Vision работает только поверх TCP; на XHTTP его быть не должно.
-  if (config.flow && config.transport === 'tcp') user.flow = config.flow;
+  if (config.flow && config.transport === 'tcp') settings.flow = config.flow;
 
   return {
     tag: 'proxy',
     protocol: config.kind,
-    settings: { vnext: [{ address: config.address, port: config.port, users: [user] }] },
+    settings,
     streamSettings: streamSettings(config)
   };
 }

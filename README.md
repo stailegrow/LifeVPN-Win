@@ -13,7 +13,7 @@
   <a href="https://github.com/stailegrow/LifeVPN-Win/releases/latest"><img src="https://img.shields.io/github/v/release/stailegrow/LifeVPN-Win?style=for-the-badge&label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F&color=f97316" alt="Последняя версия"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-1a1a22?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10 и 11">
   <img src="https://img.shields.io/badge/x64-1a1a22?style=for-the-badge" alt="x64">
-  <img src="https://img.shields.io/badge/Xray--core-26.10-1a1a22?style=for-the-badge" alt="Ядро Xray-core 26.10">
+  <img src="https://img.shields.io/badge/Xray--core-26.12.22-1a1a22?style=for-the-badge" alt="Ядро Xray-core 26.12.22">
 </p>
 
 <p align="center">

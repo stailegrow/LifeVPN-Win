@@ -15,6 +15,17 @@ trap 'rm -rf "$TMP"' EXIT
 
 echo "Скачиваю Xray ${TAG} для Windows x64..." >&2
 curl -fsSL "https://github.com/${REPO}/releases/download/${TAG}/Xray-windows-64.zip" -o "$TMP/xray.zip"
+# Archive checksum from the official GitHub release metadata.
+EXPECTED="$(awk -v tag="$TAG" '$1 == tag && $2 == "Xray-windows-64.zip" {print $3}' "$ROOT/XRAY_SHA256")"
+[[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]] || { echo "No pinned SHA-256 for $TAG; update XRAY_SHA256." >&2; exit 1; }
+if command -v sha256sum >/dev/null 2>&1; then
+  printf '%s  %s\n' "$EXPECTED" "$TMP/xray.zip" | sha256sum -c -
+elif command -v shasum >/dev/null 2>&1; then
+  printf '%s  %s\n' "$EXPECTED" "$TMP/xray.zip" | shasum -a 256 -c -
+else
+  echo 'No SHA-256 verification tool found.' >&2
+  exit 127
+fi
 if command -v unzip >/dev/null 2>&1; then
   unzip -o -q "$TMP/xray.zip" -d "$TMP/x"
 elif command -v powershell.exe >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then

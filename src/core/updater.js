@@ -1,7 +1,6 @@
 'use strict';
 
 const EventEmitter = require('events');
-const { once } = EventEmitter;
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -16,9 +15,8 @@ const { t } = require('./l10n');
  * Раз в несколько часов (и по кнопке в настройках) спрашивает у GitHub
  * последний релиз. Если его версия новее установленной, интерфейс
  * предлагает обновиться. Обновление — скачать установщик релиза и
- * запустить его в тихом режиме. Запуск делает маленький скрипт PowerShell:
- * он ждёт, пока приложение закроется (при выходе снимается системный
- * прокси), ставит новую версию поверх старой и запускает её.
+ * запустить его с видимым мастером установки после восстановления прокси.
+ * Клиент выходит только после фактического запуска установщика Windows.
  *
  * Репозиторий обязан быть публичным: приложение спрашивает GitHub без
  * токена, а встраивать токен в программу нельзя.
@@ -58,7 +56,7 @@ function verifySignature(signature, { product = PRODUCT, version, sha256, public
 function isOwnReleaseAsset(url) {
   try {
     const parsed = new URL(url);
-    return parsed.protocol === 'https:' && parsed.hostname === 'github.com' &&
+    return parsed.protocol === 'https:' && parsed.host === 'github.com' && !parsed.username && !parsed.password &&
       parsed.pathname.startsWith(`/${REPOSITORY}/releases/download/`);
   } catch (_) {
     return false;
@@ -127,7 +125,7 @@ class Updater extends EventEmitter {
     try {
       const { response, done } = await http.request(`https://api.github.com/repos/${REPOSITORY}/releases/latest`, {
         headers: { Accept: 'application/vnd.github+json', 'User-Agent': `LifeVPN/${this.version}` },
-        timeout: 20000
+        timeout: 20000, httpsOnly: true
       });
       let payload = null;
       try {
@@ -150,7 +148,7 @@ class Updater extends EventEmitter {
       this.lastChecked = new Date().toISOString();
 
       const version = String(payload.tag_name || '').replace(/^[vV\s]+|\s+$/g, '');
-      const assets = payload.assets || [];
+      const assets = Array.isArray(payload.assets) ? payload.assets : [];
       const asset = assets.find((a) => /setup.*\.exe$/i.test(a.name)) || assets.find((a) => /\.exe$/i.test(a.name));
       if (!asset || !version) {
         this.latest = null;
@@ -158,7 +156,7 @@ class Updater extends EventEmitter {
         return;
       }
       const sigAsset = assets.find((a) => a.name === `${asset.name}.sig`);
-      if (!isOwnReleaseAsset(asset.browser_download_url)) {
+      if (!isOwnReleaseAsset(asset.browser_download_url) || !Number.isSafeInteger(asset.size) || asset.size <= 0 || asset.size > 512 * 1024 * 1024) {
         this.latest = null;
         this.set({ kind: 'upToDate' });
         return;
@@ -168,7 +166,7 @@ class Updater extends EventEmitter {
           signature: sigAsset && isOwnReleaseAsset(sigAsset.browser_download_url) ? sigAsset.browser_download_url : null,
           version,
           notes: payload.body || '',
-          page: payload.html_url || RELEASES_PAGE,
+          page: RELEASES_PAGE,
           installer: asset.browser_download_url,
           name: asset.name,
           size: asset.size || 0
@@ -186,7 +184,8 @@ class Updater extends EventEmitter {
 
   async install(openExternal) {
     const release = this.latest;
-    if (!release) return;
+    if (!release || !isNewer(release.version, this.version) ||
+        ['checking', 'downloading', 'installing'].includes(this.phase.kind)) return;
 
     if (!this.installed) {
       // Копия из zip-архива: установщик поставил бы вторую копию — отдаём
@@ -316,6 +315,10 @@ class Updater extends EventEmitter {
         throw error;
       }
       const total = Number(response.headers.get('content-length')) || expected || 0;
+      const limit = 512 * 1024 * 1024;
+      if (total > limit || (expected > 0 && total > 0 && total !== expected)) {
+        throw new Error(t('размер загрузки не совпадает с релизом', 'download size differs from release'));
+      }
       const out = fs.createWriteStream(target);
       // Ошибку файла ловим здесь: без обработчика брошенная при обрыве
       // загрузки запись роняет весь процесс.
@@ -329,7 +332,7 @@ class Updater extends EventEmitter {
         if (finished) break;
         received += value.length;
         // Больше, чем объявлено в релизе, не принимаем.
-        if (expected > 0 && received > expected) {
+        if (received > limit || (expected > 0 && received > expected)) {
           out.destroy();
           throw new Error(t('файл больше, чем объявлено в релизе', 'the file is larger than the release declares'));
         }
@@ -342,31 +345,48 @@ class Updater extends EventEmitter {
       }
       await new Promise((resolve, reject) => out.end((error) => (error ? reject(error) : resolve())));
       if (writeError) throw writeError;
-      if (total > 0 && received < total) throw new Error(t('загрузка оборвалась', 'the download was cut short'));
+      if ((total > 0 && received !== total) || (expected > 0 && received !== expected)) throw new Error(t('загрузка оборвалась', 'the download was cut short'));
     } finally {
       done();
     }
   }
 
   /**
-   * Скрипт живёт отдельно от приложения: ждёт, пока процесс закроется,
-   * запускает установщик тихо (/S) и после него — новую версию.
+   * Launch the verified installer visibly. A PowerShell process starting
+   * successfully was not proof that the installer started successfully.
+   * onPrepareInstall has already stopped Xray and restored system proxy.
    */
-  async launchSwap(installer, work, spawnProcess = spawn) {
-    const quote = (value) => `'${String(value).replace(/'/g, "''")}'`;
-    const script = [
-      `$p = ${process.pid}`,
-      'try { Wait-Process -Id $p -Timeout 60 -ErrorAction SilentlyContinue } catch {}',
-      `Start-Process -FilePath ${quote(installer)} -ArgumentList '/S','--force-run' -Wait`,
-      `Remove-Item -LiteralPath ${quote(work)} -Recurse -Force -ErrorAction SilentlyContinue`
-    ].join('; ');
-    const child = spawnProcess('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', script], {
-      detached: true,
-      stdio: 'ignore',
-      windowsHide: true
+  async launchSwap(installer, work, spawnProcess = spawn, timeout = 15000) {
+    await new Promise((resolve, reject) => {
+      let child;
+      let timer;
+      let settled = false;
+      const fail = (error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(error);
+      };
+      try {
+        child = spawnProcess(installer, ['--force-run'], {
+          detached: true, stdio: 'ignore', windowsHide: false
+        });
+        timer = setTimeout(() => fail(new Error('Installer launch timed out')), timeout);
+        child.once('error', fail);
+        child.once('spawn', () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          child.unref();
+          resolve();
+        });
+        // On failed / cancelled installer when the client is still alive,
+        // clean only this exact public-download staging folder on child exit.
+        child.once('exit', () => {
+          if (settled) fs.rm(work, { recursive: true, force: true }, () => {});
+        });
+      } catch (error) { fail(error); }
     });
-    await once(child, 'spawn');
-    child.unref();
   }
 
   snapshot() {

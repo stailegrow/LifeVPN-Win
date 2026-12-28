@@ -62,7 +62,14 @@ const Sample = {
 
 const bypassRU = () => models.preset('bypass-ru').make();
 const global = () => models.preset('global').make();
-const firstUser = (outbound) => unwrap(unwrap(outbound.settings.vnext, 'vnext')[0].users, 'users')[0];
+const firstUser = (outbound) => {
+  const settings = unwrap(outbound.settings, 'settings');
+  assert.equal(settings.vnext, undefined);
+  assert.equal(settings.users, undefined);
+  assert.equal(typeof settings.address, 'string');
+  assert.equal(typeof settings.port, 'number');
+  return settings;
+};
 
 console.log('\nПарсер ссылок');
 check('vless/reality поверх tcp разбирается', () => {
