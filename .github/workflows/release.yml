@@ -72,7 +72,7 @@ jobs:
             node scripts/sign-update.js "$V" "dist/LifeVPN-Setup-$V.exe" > "dist/LifeVPN-Setup-$V.exe.sig"
             ASSETS+=("dist/LifeVPN-Setup-$V.exe.sig")
           else
-            if [[ "$V" == "3.3.0" || "$V" == "3.3.1" ]]; then
+            if [[ "$V" == "3.3.0" || "$V" == "3.3.1" || "$V" == "3.4.0" ]]; then
               echo "::error::Existing publisher signing key is required for $V"
               exit 1
             fi
@@ -80,7 +80,7 @@ jobs:
           fi
           # These explicitly coordinated releases are staged before promotion.
           # Earlier and future versions retain their existing publish behavior.
-          if [[ "$V" == "3.3.0" || "$V" == "3.3.1" ]]; then
+          if [[ "$V" == "3.3.0" || "$V" == "3.3.1" || "$V" == "3.4.0" ]]; then
             unset UPDATE_SIGNING_KEY
             VERIFY_DIR="$(mktemp -d)"
             trap 'rm -rf "$VERIFY_DIR"' EXIT

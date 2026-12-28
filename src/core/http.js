@@ -46,13 +46,13 @@ async function sessionFor(route) {
  * fetch с тайм-аутом. `timeout` — на весь запрос, пока не пришли
  * заголовки; тело читает вызывающий.
  */
-async function request(url, { route = 'system', headers = {}, timeout = 20000, signal, httpsOnly = false, maxRedirects = 5 } = {}) {
+async function request(url, { route = 'system', headers = {}, timeout = 20000, signal, httpsOnly = false, maxRedirects = 5, allowedHosts = null } = {}) {
   const { t } = require('./l10n');
   // В режиме httpsOnly (подписки) каждый адрес цепочки проверяется ДО
   // отправки запроса: HTTPS → HTTP не уходит в сеть вовсе.
   const secure = (value) => {
     const parsed = new URL(value);
-    if (parsed.protocol !== 'https:' || !parsed.hostname) {
+    if (parsed.protocol !== 'https:' || !parsed.hostname || (allowedHosts && (!allowedHosts.includes(parsed.hostname) || parsed.port || parsed.username || parsed.password))) {
       throw new Error(t('Для подписки нужна защищённая ссылка HTTPS — запрос по незащищённому адресу не отправлен.',
         'A secure HTTPS subscription link is required — no request was sent to the insecure address.'));
     }

@@ -7,6 +7,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const crypto = require('crypto');
 const http = require('./http');
+const discovery = require('./release-discovery');
 const { t } = require('./l10n');
 
 /**
@@ -25,6 +26,7 @@ const { t } = require('./l10n');
 const REPOSITORY = 'stailegrow/LifeVPN-Win';
 const RELEASES_PAGE = `https://github.com/${REPOSITORY}/releases`;
 const PRODUCT = 'lifevpn-windows';
+const RELEASE_HOSTS = ['github.com','release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com'];
 
 /**
  * Подпись обновлений ключом издателя Life VPN (Ed25519).
@@ -53,28 +55,10 @@ function verifySignature(signature, { product = PRODUCT, version, sha256, public
 }
 
 /** Скачиваем только файлы релизов нашего репозитория и только по https. */
-function isOwnReleaseAsset(url) {
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'https:' && parsed.host === 'github.com' && !parsed.username && !parsed.password &&
-      parsed.pathname.startsWith(`/${REPOSITORY}/releases/download/`);
-  } catch (_) {
-    return false;
-  }
-}
+function isOwnReleaseAsset(url) { return discovery.isOwnAsset(url); }
 
 /** Сравнение «2.10.0» > «2.9.3» по числам, а не по строкам. */
-function isNewer(candidate, current) {
-  if (!current || current === 'dev') return false;
-  const a = String(candidate).split('.').map((x) => parseInt(x, 10) || 0);
-  const b = String(current).split('.').map((x) => parseInt(x, 10) || 0);
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    const x = a[i] || 0;
-    const y = b[i] || 0;
-    if (x !== y) return x > y;
-  }
-  return false;
-}
+function isNewer(candidate, current) { return discovery.compare(candidate, current) > 0; }
 
 class Updater extends EventEmitter {
   /**
@@ -123,61 +107,26 @@ class Updater extends EventEmitter {
     this.set({ kind: 'checking' });
 
     try {
-      const { response, done } = await http.request(`https://api.github.com/repos/${REPOSITORY}/releases/latest`, {
-        headers: { Accept: 'application/vnd.github+json', 'User-Agent': `LifeVPN/${this.version}` },
-        timeout: 20000, httpsOnly: true
-      });
-      let payload = null;
-      try {
-        if (response.status === 404) {
-          // Релизов ещё нет — это не ошибка, просто обновляться не на что.
-          this.lastChecked = new Date().toISOString();
-          this.latest = null;
-          this.set({ kind: 'upToDate' });
-          return;
-        }
-        if (response.status !== 200) {
-          this.lastChecked = new Date().toISOString();
-          this.set({ kind: 'failed', message: t(`GitHub ответил кодом ${response.status}`, `GitHub answered with code ${response.status}`) });
-          return;
-        }
-        payload = await response.json();
-      } finally {
-        done();
-      }
+      const release = await discovery.discover(this.version, async (source) => {
+        const uri = `https://api.github.com/repos/${source.repo}/releases${source.list ? '?per_page=100' : '/latest'}`;
+        const { response, done } = await http.request(uri, {
+          headers: { Accept: 'application/vnd.github+json', 'User-Agent': `LifeVPN/${this.version}` },
+          timeout: 10000, httpsOnly: true, maxRedirects: 0
+        });
+        try {
+          if (response.status === 404) return source.list ? [] : null;
+          if (response.status !== 200) throw new Error(`GitHub HTTP ${response.status}`);
+          const chunks = []; let size = 0;
+          for await (const chunk of response.body) { size += chunk.length; if (size > 4 * 1024 * 1024) throw Error('Release metadata too large'); chunks.push(Buffer.from(chunk)); }
+          return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        } finally { done(); }
+      }, async (candidate) => verifySignature(await this.fetchSmall(candidate.signature, 'system', 5000), candidate));
       this.lastChecked = new Date().toISOString();
-
-      const version = String(payload.tag_name || '').replace(/^[vV\s]+|\s+$/g, '');
-      const assets = Array.isArray(payload.assets) ? payload.assets : [];
-      const asset = assets.find((a) => /setup.*\.exe$/i.test(a.name)) || assets.find((a) => /\.exe$/i.test(a.name));
-      if (!asset || !version) {
-        this.latest = null;
-        this.set({ kind: 'upToDate' });
-        return;
-      }
-      const sigAsset = assets.find((a) => a.name === `${asset.name}.sig`);
-      if (!isOwnReleaseAsset(asset.browser_download_url) || !Number.isSafeInteger(asset.size) || asset.size <= 0 || asset.size > 512 * 1024 * 1024) {
-        this.latest = null;
-        this.set({ kind: 'upToDate' });
-        return;
-      }
-      if (isNewer(version, this.version)) {
-        this.latest = {
-          signature: sigAsset && isOwnReleaseAsset(sigAsset.browser_download_url) ? sigAsset.browser_download_url : null,
-          version,
-          notes: payload.body || '',
-          page: RELEASES_PAGE,
-          installer: asset.browser_download_url,
-          name: asset.name,
-          size: asset.size || 0
-        };
-        this.set({ kind: 'available' });
-      } else {
-        this.latest = null;
-        this.set({ kind: 'upToDate' });
-      }
+      this.latest = release;
+      this.set({ kind: release ? 'available' : 'upToDate' });
     } catch (error) {
       this.lastChecked = new Date().toISOString();
+      this.latest = null;
       this.set({ kind: 'failed', message: error.message });
     }
   }
@@ -227,6 +176,7 @@ class Updater extends EventEmitter {
       // Подпись издателя: без неё установщик не запускаем.
       const signature = await this.fetchSmall(release.signature, route);
       const sha256 = await sha256File(target);
+      if (release.sha256 && sha256 !== release.sha256) throw new Error("Release artifact digest mismatch");
       if (!verifySignature(signature, { version: release.version, sha256 })) {
         throw new Error(t('подпись издателя не прошла проверку — обновление не установлено',
           'the publisher signature did not verify — the update was not installed'));
@@ -282,16 +232,18 @@ class Updater extends EventEmitter {
   }
 
   /** Маленький файл релиза (подпись): только https, не больше 4 КиБ. */
-  async fetchSmall(url, route = 'system') {
+  async fetchSmall(url, route = 'system', timeout = 30000) {
     const { response, done } = await http.request(url, {
       route,
-      httpsOnly: true,
+      httpsOnly: true, allowedHosts: RELEASE_HOSTS,
       headers: { 'User-Agent': `LifeVPN/${this.version}` },
-      timeout: 30000
+      timeout
     });
     try {
       if (response.status !== 200) throw new Error(t(`сервер ответил кодом ${response.status}`, `the server answered with code ${response.status}`));
-      const text = Buffer.from(await response.arrayBuffer());
+      const chunks = []; let size = 0;
+      for await (const chunk of response.body) { size += chunk.length; if (size > 4096) throw Error("Signature too large"); chunks.push(Buffer.from(chunk)); }
+      const text = Buffer.concat(chunks);
       if (text.length > 4096) throw new Error(t('файл подписи слишком большой', 'the signature file is too large'));
       const signature = Buffer.from(text.toString('utf8').trim(), 'base64');
       if (signature.length !== 64) throw new Error(t('файл подписи повреждён', 'the signature file is damaged'));
@@ -304,7 +256,7 @@ class Updater extends EventEmitter {
   async download(url, target, expected, route = 'system') {
     const { response, done } = await http.request(url, {
       route,
-      httpsOnly: true,
+      httpsOnly: true, allowedHosts: RELEASE_HOSTS,
       headers: { 'User-Agent': `LifeVPN/${this.version}` },
       timeout: 10 * 60000
     });
