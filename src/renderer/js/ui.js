@@ -43,7 +43,7 @@ export function SectionLabel({ text, style }) {
 /** Стеклянная карточка с необязательной подписью раздела сверху. */
 export function Card({ title, children, style, class: className, fill }) {
   return html`
-    <div class=${`card glass ${fill ? 'fill' : ''} ${className || ''}`} style=${style}>
+    <div class=${`card glass module-frame ${fill ? 'fill' : ''} ${className || ''}`} style=${style}>
       ${title && html`<${SectionLabel} text=${title} />`}
       ${children}
     </div>`;
@@ -155,7 +155,7 @@ export function Sheet({ title, subtitle, children, footer, onClose }) {
 
   return html`
     <div class="sheet-backdrop" onMouseDown=${(e) => { if (e.target === e.currentTarget && onClose) onClose(); }}>
-      <div class="sheet">
+      <div class="sheet module-frame">
         <div class="sheet-head">
           <span style=${font('heading', 13, { color: css(p.textPrimary) })}>${title}</span>
         </div>

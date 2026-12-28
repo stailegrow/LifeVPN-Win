@@ -94,7 +94,7 @@ export function HomeTab({ onAddSubscription, onPaste }) {
             </div>
           <//>`
         : html`
-          <div class="glass card" style=${{ padding: px(s(16)) }}>
+          <div class="glass card module-frame" style=${{ padding: px(s(16)) }}>
             <div class="row">
               <${SectionLabel} text=${t(`Узлы · ${visibleServers.length} доступно`, `Nodes · ${visibleServers.length} available`)} />
               <span class="spacer" />

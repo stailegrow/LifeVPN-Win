@@ -18,7 +18,7 @@ const { PALETTE_IDS } = require('../src/core/settings');
   };
   const roles = ['background','card','accentStart','accentEnd','textPrimary','textSecondary','blob1','blob2','blob3'];
   assert.deepEqual(PALETTES.map((p) => p.id), PALETTE_IDS);
-  assert.equal(palette('invalid').id, 'amoled');
+  assert.equal(palette('invalid').id, 'holiday');
   for (const p of PALETTES) {
     assert.deepEqual(roles.map((role) => rgb(p[role])), expected[p.id], p.id + ' palette RGB');
     assert.equal(rgb(p.glass), rgb(p.card));
@@ -84,6 +84,8 @@ const { PALETTE_IDS } = require('../src/core/settings');
   assert.match(styles, /prefers-reduced-transparency: reduce/);
   assert.match(styles, /inset 0 0 0 1\.7px var\(--module-edge\)/);
   assert.match(styles, /padding: \.8px/);
+  assert.match(styles, /\.module-frame::before/);
+  assert.match(styles, /\.module-frame\.sheet \{ --module-radius: 14px/);
   assert.match(styles, /border-radius: calc\(var\(--module-radius\) - 3\.15px\)/);
   assert.match(styles, /\.theme-grid \{[^}]*overflow-x: auto/);
   console.log('Life glass: retained palette RGB, glass/edge opacity, opaque fallback and theme row verified');

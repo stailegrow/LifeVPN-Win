@@ -145,7 +145,7 @@ function paletteBackground() {
   const backgrounds = {
     amoled: '#000000', panel: '#0C0A09', peach: '#FDF5EC', rose: '#FDF0F5', holiday: '#0B2D2E'
   };
-  return backgrounds[settings.get('paletteID')] || backgrounds.amoled;
+  return backgrounds[settings.get('paletteID')] || backgrounds.holiday;
 }
 
 function createWindow() {

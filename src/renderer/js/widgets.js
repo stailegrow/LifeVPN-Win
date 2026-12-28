@@ -184,7 +184,7 @@ export function HeroConnectCard() {
   const ping = selected ? store.pings[selected.id] : undefined;
 
   return html`
-    <div class="glass hero-card">
+    <div class="glass hero-card module-frame">
       <${BlobConnectButton} state=${c.state} size=${s(196)}
                             enabled=${!!selected && kind !== 'connecting'}
                             onToggle=${() => act('toggle')}
@@ -501,7 +501,7 @@ export function RoutingLogCard({ style, onNotice }) {
     : filter == null ? t('Соединений пока нет', 'No connections yet') : t('В этой группе пока пусто', 'Nothing here yet');
 
   return html`
-    <div class="glass card log-card" style=${style}>
+    <div class="glass card log-card module-frame" style=${style}>
       <div class="row" style=${{ gap: px(s(8)) }}>
         <${SectionLabel} text=${t('Журнал маршрутизации', 'Routing log')} />
         <span class="spacer" style="min-width:6px" />

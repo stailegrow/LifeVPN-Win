@@ -110,7 +110,7 @@ function derive(p) {
   };
 }
 
-export const palette = (id) => PALETTES.find((p) => p.id === id) || PALETTES[0];
+export const palette = (id) => PALETTES.find((p) => p.id === id) || PALETTES.find((p) => p.id === 'holiday');
 
 // ---------------------------------------------------------------------------
 // Размеры — общий масштаб интерфейса, как UI.s / UI.t на маке.

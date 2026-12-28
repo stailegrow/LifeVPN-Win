@@ -85,7 +85,7 @@ export function Sidebar({ tab, onTab, collapsed, onToggleCollapse, onFocusSearch
     </div>`;
 
   return html`
-    <div class=${`sidebar glass elevated ${collapsed ? 'collapsed' : ''}`} style=${{ width: px(sidebarWidth(collapsed)) }}>
+    <div class=${`sidebar glass elevated module-frame ${collapsed ? 'collapsed' : ''}`} style=${{ width: px(sidebarWidth(collapsed)) }}>
       <div class="side-header">
         ${!collapsed && html`
           <${AppMark} size=${s(20)} colors=${[p.accentStart, p.accentEnd]} />

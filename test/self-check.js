@@ -412,11 +412,11 @@ check('пять тем и миграция без потери настроек'
     for (const [old, next] of Object.entries({
       amoled: 'amoled', panel: 'panel', peach: 'peach', rose: 'rose', holiday: 'holiday',
       amber: 'panel', amethyst: 'amoled', lagoon: 'amoled',
-      sky: 'peach', mint: 'peach', lavender: 'peach', night: 'amoled', unknown: 'amoled'
+      sky: 'peach', mint: 'peach', lavender: 'peach', night: 'holiday', unknown: 'holiday'
     })) {
       for (const lifeNightApplied of [true, false]) {
         fs.writeFileSync(paths.settings(), JSON.stringify({
-          paletteID: old, lifeNightApplied, language: 'ru', socksPort: 21234,
+          paletteID: old, lifeNightApplied, holidayDefaultApplied: true, language: 'ru', socksPort: 21234,
           routing: { directDomains: ['mail.example.com'], bypassLAN: false }
         }));
         const settings = new AppSettings('ru');
@@ -434,8 +434,37 @@ check('пять тем и миграция без потери настроек'
     settings.update({ paletteID: 'mint' });
     equal(settings.get('paletteID'), 'peach', 'старый ID из IPC нормализуется');
     settings.update({ paletteID: 'unknown' });
-    equal(new AppSettings('ru').get('paletteID'), 'amoled', 'неизвестный ID нормализуется');
+    equal(new AppSettings('ru').get('paletteID'), 'holiday', 'неизвестный ID нормализуется');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+check('Новый год основной только один раз при обновлении и на чистом профиле', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lifevpn-holiday-'));
+  const paths = require('../src/core/paths');
+  const { AppSettings } = require('../src/core/settings');
+  try {
+    paths.setRoot(dir);
+    const fresh = new AppSettings('ru');
+    equal(fresh.get('paletteID'), 'holiday', 'свежий профиль');
+    equal(fresh.get('holidayDefaultApplied'), true, 'маркер');
+    fresh.update({paletteID:'panel'});
+    equal(new AppSettings('ru').get('paletteID'),'panel','ручной выбор после первого запуска');
+    for (const [old, previous] of Object.entries({amoled:'amoled',panel:'panel',peach:'peach',rose:'rose',amber:'panel',mint:'peach'})) {
+      fs.writeFileSync(paths.settings(), JSON.stringify({paletteID:old,lifeNightApplied:true,socksPort:23456,language:'ru',
+        routing:{directDomains:['mail.example.com'],bypassLAN:false}}));
+      const migrated = new AppSettings('ru');
+      equal(migrated.get('paletteID'),'holiday','обновление '+old);
+      equal(migrated.get('previousPaletteBeforeHoliday'),previous,'прежний выбор сохранён');
+      equal(migrated.get('socksPort'),23456,'порт без изменений');
+      equal(migrated.routing.directDomains,['mail.example.com'],'маршрутизация сохранена');
+      equal(migrated.routing.bypassLAN,false,'LAN сохранён');
+      equal(new AppSettings('ru').get('paletteID'),'holiday','повторный запуск');
+      migrated.update({paletteID:'rose',holidayDefaultApplied:false,previousPaletteBeforeHoliday:'holiday'});
+      const chosen=new AppSettings('ru');
+      equal(chosen.get('paletteID'),'rose','ручной выбор не сбрасывается');
+      equal(chosen.get('previousPaletteBeforeHoliday'),previous,'сохранён прежний выбор');
+    }
+  } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 });
 
 check('свои исключения и обход LAN сохраняются при смене режима', () => {

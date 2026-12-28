@@ -13,7 +13,7 @@ const REMOVED_PALETTES = new Map([
   ['sky', 'peach'], ['mint', 'peach'], ['lavender', 'peach']
 ]);
 function normalizePalette(id) {
-  return PALETTE_IDS.includes(id) ? id : REMOVED_PALETTES.get(id) || 'amoled';
+  return PALETTE_IDS.includes(id) ? id : REMOVED_PALETTES.get(id) || 'holiday';
 }
 
 /**
@@ -24,7 +24,7 @@ class AppSettings extends EventEmitter {
   constructor(systemLocale) {
     super();
     const defaults = {
-      paletteID: 'amoled',
+      paletteID: 'holiday',
       language: null,
       socksPort: 10818,
       httpPort: 10819,
@@ -37,11 +37,20 @@ class AppSettings extends EventEmitter {
     };
     const stored = readJSON(paths.settings()) || {};
     this.data = { ...defaults, ...stored };
-    // Сохраняем четыре старых ID, другие темы заменяем ближайшими.
-    // Миграция идемпотентна: следующий выбор пользователя не меняется.
+    // 3.3.1: один раз выбираем праздничную тему на новом профиле и
+    // при обновлении. Прежний известный выбор сохраняем для будущего
+    // восстановления, но после ручного выбора больше его не меняем.
     const normalized = normalizePalette(this.data.paletteID);
-    const needsMigration = stored.paletteID !== normalized || stored.lifeNightApplied !== true;
-    this.data.paletteID = normalized;
+    const holidayMigration = stored.holidayDefaultApplied !== true;
+    const needsMigration = holidayMigration || stored.paletteID !== normalized || stored.lifeNightApplied !== true;
+    if (holidayMigration) {
+      const previous = PALETTE_IDS.includes(stored.paletteID) ? stored.paletteID : REMOVED_PALETTES.get(stored.paletteID);
+      if (previous && previous !== 'holiday') this.data.previousPaletteBeforeHoliday = previous;
+      this.data.paletteID = 'holiday';
+    } else {
+      this.data.paletteID = normalized;
+    }
+    this.data.holidayDefaultApplied = true;
     this.data.obsidianApplied = true;
     this.data.lifeNightApplied = true;
     // Старый файл без части полей должен читаться, а не сбрасывать всё.
@@ -63,6 +72,11 @@ class AppSettings extends EventEmitter {
   update(patch) {
     const next = { ...this.data, ...patch };
     if (Object.hasOwn(patch, "paletteID")) next.paletteID = normalizePalette(patch.paletteID);
+    // A settings patch cannot re-arm the one-time holiday migration.
+    next.holidayDefaultApplied = true;
+    if (Object.hasOwn(this.data, "previousPaletteBeforeHoliday"))
+      next.previousPaletteBeforeHoliday = this.data.previousPaletteBeforeHoliday;
+    else delete next.previousPaletteBeforeHoliday;
     if (patch.routing) next.routing = models.makeRoutingConfig({ ...this.data.routing, ...patch.routing });
     if (patch.socksPort != null) next.socksPort = clampPort(patch.socksPort, this.data.socksPort);
     if (patch.httpPort != null) next.httpPort = clampPort(patch.httpPort, this.data.httpPort);
